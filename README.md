@@ -1,66 +1,52 @@
 # Remeshing Lab
 
-A static geometry processing laboratory designed by C. Andujar, with synchronized 3D views, editable JavaScript functions and step-by-step comparison. All seven deliveries of [the plan](IMPLEMENTATION_PLAN.md) are complete. A fourth demo adds restricted Delaunay surface refinement; see [its construction and limits](docs/RESTRICTED_DELAUNAY.md).
+An interactive app for experimenting with **remeshing algorithms** and their parameters. The author uses it as a teaching tool in a *geometry processing* course at UPC.
 
-## Run
+The app shows side-by-side the **Original mesh** and the **Remeshed result**. Its main purpose is to allow students to see the effect of key choices:
 
-With Node.js 20 or newer:
+- the remeshing method: **Isotropic remeshing**, **Quad-dominant remeshing**, **Dual contouring**, or **Restricted Delaunay**;
+- the target size or sampling resolution, quality criteria, and other method parameters; and
+- the rules used to size, align, smooth, or refine the mesh, through editable JavaScript functions.
 
-```sh
-npm start
-```
+Students can experiment with these choices, inspect intermediate steps, and visualize mesh quality in multiple ways. 
 
-Open http://127.0.0.1:4174. No package installation or build is required to run the application. Serve `app/` with any static HTTP server; opening `index.html` through `file://` is unsupported. Three.js 0.170.0, CodeMirror 5.65.16 and the Delaunay kernel are included locally, so the application needs no CDN or backend. Imported meshes and edited code stay in the browser.
+The app includes predefined meshes and supports importing OBJ files. Imported meshes and edited code stay in the browser (this demo has no backend). 
 
-## Explore
+## Using the app
 
-1. Choose a model or import OBJ. The original retains polygon faces. Surface methods use a triangulated working copy; dual contouring and restricted Delaunay require closed surfaces. The fourth demo does not support protected curves/corners.
-2. Choose the algorithm and its parameters. Surface target length is a fraction of the original bounding-box extent. Dual contouring uses octree depth, placement strategy, regularization and grid rotation. Switching algorithms preserves separate code drafts, applied code and parameter settings.
-3. Run remeshing. Both cameras remain linked; selections are independent. Use the Pick selector for faces, edges or vertices.
-4. Move the evolution slider or play the stored states. Use Advanced to record individual operations on small meshes.
-5. Color by face quality, valence, length, area or surface distance. Both histograms share the same scale. The quad demo also shows cross-field error/confidence, direction crosses and candidate diagonals. Dual contouring shows cells, signs, Hermite samples/normals and dual vertices; Inspect cell exposes exact per-cell data. Restricted Delaunay shows samples, the chosen facet, its Voronoi dual and surface ball, newly created facets and a facet inspector.
-6. Select a key function and press Apply & run or Ctrl+Enter after editing. Run uses previously applied code, leaving drafts unapplied. Restore changes only the selected draft. Functions differ by algorithm.
-7. Export the currently displayed result as OBJ. Mesh details records the completed run's parameters and code.
+To run the app on your computer, use Node.js 20 or newer and run `npm start` from the project folder. Open [http://127.0.0.1:4174](http://127.0.0.1:4174/). You can also serve the `app/` folder with any static HTTP server. Opening `index.html` directly does not work. No package installation or build is needed to use the app.
 
-## Checks
+1. Choose a **Model**, or use **Import OBJ** to open your own mesh. The original retains its polygonal faces. **Mesh details** explains topology issues. Dual contouring and restricted Delaunay require a closed surface; restricted Delaunay does not support protected curves or corners.
+2. Choose an **Algorithm**, adjust its parameters, and press **Run remeshing**. Try different target lengths, alignment settings, grid resolutions, or refinement criteria to see how they affect the result. Each algorithm retains its own parameters and code drafts while switching.
+3. Rotate, pan, or zoom either view to inspect both meshes from the same viewpoint. Use **Edges**, **Features**, and **Vertices** to examine their structure. Sharp-feature protection is available in the isotropic and quad-dominant methods.
+4. Use **Color by** to visualize face quality, vertex valence, edge length, face area, or surface distance. The histograms use matching scales. The **Mesh quality** panel compares measurements before and after remeshing. Choose a **Pick** mode and click a face, edge, or vertex to inspect it independently in either view.
+5. Use the evolution slider or playback buttons to explore recorded steps. The quad-dominant method can display its direction field and candidate diagonals. Dual contouring exposes cells, signs, Hermite samples, and **Inspect cell**. Restricted Delaunay displays samples, the chosen facet, its Voronoi dual and empty ball, with **Inspect facet** for numeric values.
+6. Explore the **Key functions** code editor to see and edit the selected method's rules. Press **Apply & run** or **Ctrl+Enter** to try your changes. Hover or focus controls for tooltips, and open **Guide** for suggested experiments.
 
-```sh
-npm test
-npm run check
-```
 
-Browser regression checks require development dependencies (`npm ci`) and an installed Chrome or a compatible Playwright Chromium. See [verification](docs/TECHNICAL.md#verification).
+## More details
 
-`npm run benchmark:new` exercises both added algorithms on the predefined models and writes measurements to ignored `artifacts/`.
+The rest of the documentation is in the `docs/` folder. **Disclaimer: the rest of the docs files were AI-generated with little or no human editing.** 
 
-`npm run verify:matrix` checks 17 geometry/parameter combinations. `npm run profile:browser` measures import, computation, result delivery, analysis, rendering and retained resources separately. See the [phase 7 verification record](docs/VALIDATION_7.md).
+See the [Classroom guide](docs/CLASSROOM_GUIDE.md) for experiments on triangle regularization, quad alignment, dual contouring, and restricted Delaunay refinement.
 
-## Teaching and distribution
+See [Editable functions](docs/EDITABLE_FUNCTIONS.md) for the data available to each JavaScript function and the rules for its return value.
 
-Hover or focus controls and measurement names for definitions. The header credits the design, the viewports omit redundant labels, and diagnostic points respect surface occlusion. Views redraw when their content or camera changes.
+See [Technical and implementation details](docs/TECHNICAL.md) for geometry processing, metrics, execution, and tests, and [Static distribution](docs/DEPLOYMENT.md) for hosting instructions.
 
-The [classroom guide](docs/CLASSROOM_GUIDE.md) contains exercises for triangle regularization, cross-field alignment and QEF reconstruction. API contracts and implementation details are kept in the project documentation rather than the student-facing interface.
+These are teaching implementations with documented simplifications. See [Quad-dominant remeshing and dual contouring](docs/ALGORITHMS_5_6.md) and [Restricted Delaunay](docs/RESTRICTED_DELAUNAY.md) for their references, assumptions, and limitations. The isotropic method implements the remeshing component of Botsch–Kobbelt, without the multiresolution modeling application. Preset density targets are uniform; adaptive density is left for future work.
 
-Run `npm run package:static` to prepare `dist/`, including license notices and a SHA-256 asset manifest. The package is tested under a nested URL path with all four algorithms. See [deployment instructions](docs/DEPLOYMENT.md). Packaging does not publish the site.
+## Credits and AI-Assisted Development
 
-Restricted Delaunay distinguishes meeting all criteria from reaching the insertion budget. It uses uniformly sized targets; adaptive density remains deferred.
+The original concept, user interface design, software architecture, and specification of the application's core functionality were conceived and defined by **C. Andújar**.
 
-## Teaching scope
+**AI implementation disclaimer:** The software implementation and accompanying documentation were developed using AI-assisted code generation with **OpenAI Codex**, based on the author's design, specifications, and iterative guidance.
 
-The quad-dominant demo implements the incremental collinearity/snapping/distribution forces, local connectivity updates and real polygon extraction. It uses uniform initialization, tangent-plane coordinates and chain-average aggregation, and retains a conforming triangle/quad mesh instead of generating the paper's T-junction layouts. It does not reproduce the paper's near-all-quad percentages.
+**Acknowledgements:**
+The anatomical example is based on MakeHuman assets released under CC0; see [model credits](app/examples/CREDITS.md). Third-party libraries and their licenses are listed in [Third-party notices](THIRD_PARTY_NOTICES.md).
 
-Dual contouring has uniformly sized active octree leaves and a single vertex per cell. QEF placement includes box constraints, rank-deficiency handling and an explicitly counted coarse-quad safety correction. It does not include adaptive extraction or OpenVDB. See [algorithm specifications and simplifications](docs/ALGORITHMS_5_6.md).
+## License
 
-The fourth demo rebuilds a 3D Delaunay triangulation after each surface insertion and extracts facets via dual-surface intersections. It assumes closed inputs without protected features and does not inherit the smooth-surface proofs of its reference.
+The application code and associated documentation are released under the [MIT License](LICENSE).
 
-## References and credits
-
-- Botsch & Kobbelt, [A Remeshing Approach to Multiresolution Modeling](https://cg.cs.tu-dortmund.de/publications/2004-remeshing.pdf), section 4. This app implements the remeshing component, with explicit surface reprojection and feature constraints; it does not implement the multiresolution application.
-- Lai, Kobbelt & Hu, [An Incremental Approach to Feature Aligned Quad Dominant Remeshing](https://www.graphics.rwth-aachen.de/media/papers/spm08_011.pdf), SPM 2008.
-- Boissonnat & Oudot, [Provably Good Surface Sampling and Approximation](https://www-graphics.stanford.edu/courses/cs468-05-winter/Papers/Oudot_Boissonnat/oudot_boissonnat_SGP.pdf), SGP 2003; uniform surface-refinement adaptation.
-- Ju, Losasso, Schaefer & Warren, [Dual Contouring of Hermite Data](https://www.cs.wustl.edu/~taoju/research/dualContour.pdf), SIGGRAPH 2002, uniform-grid component.
-- The companion Barycentric weights demo by C. Andújar provided the interaction reference and the MIT-licensed polygon ear-clipping routine. Its source folder is not modified.
-- Three.js and CodeMirror retain their MIT licenses under `app/vendor/`.
-- The MakeHuman head retains its CC0 license and [credits](app/examples/CREDITS.md).
-
-See [technical details and limits](docs/TECHNICAL.md), [editable functions](docs/EDITABLE_FUNCTIONS.md) and [the implementation plan](IMPLEMENTATION_PLAN.md).
+The MakeHuman-derived anatomical model retains its [CC0 license](app/examples/MAKEHUMAN-CC0.txt) and [credits](app/examples/CREDITS.md). Third-party libraries retain their respective licenses.

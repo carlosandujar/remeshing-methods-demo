@@ -16,8 +16,10 @@ _site/
 coverage/
 .nyc_output/
 playwright-report/
+blob-report/
 test-results/
 .playwright/
+playwright/.cache/
 
 # Temporary geometry, reference downloads, benchmarks, and visual captures
 tmp/
@@ -33,6 +35,24 @@ artifacts/
 .env
 .env.*
 !.env.example
+.npmrc
+.netrc
+.aws/
+.ssh/
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+
+# Local editor and coding-assistant state; keep shared AGENTS.md versionable
+.vscode/
+.idea/
+.vs/
+.codex/
+.claude/
+.agents/
 
 # Operating-system files
 .DS_Store

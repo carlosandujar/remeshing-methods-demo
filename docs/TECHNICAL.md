@@ -53,9 +53,9 @@ The input validator flags duplicate faces, nonmanifold edges/vertex fans, incons
 
 Browser configuration uses an installed Google Chrome when available. Set `BROWSER_EXECUTABLE` to an alternative Chromium executable, or install Playwright Chromium with `npx playwright install chromium`. Only development verification needs Playwright; serving `app/` does not.
 
-See `docs/VALIDATION.md` for the initial deliveries and `docs/VALIDATION_5_6.md` for the added algorithms. Detailed processing stages, approximations and QEF safeguards are in `docs/ALGORITHMS_5_6.md`.
+Detailed processing stages, approximations and QEF safeguards are in [Quad-dominant remeshing and dual contouring](ALGORITHMS_5_6.md). See [Restricted Delaunay](RESTRICTED_DELAUNAY.md) for the fourth method's construction and limits.
 
-Phase 7 adds `npm run verify:matrix`, `npm run profile:browser` and a tested static package. See `docs/VALIDATION_7.md`, `docs/CLASSROOM_GUIDE.md` and `docs/DEPLOYMENT.md`.
+`npm run verify:matrix` exercises a geometry/parameter matrix. `npm run profile:browser` measures processing stages, rendering and retained resources. See the [Classroom guide](CLASSROOM_GUIDE.md) for experiments and [Static distribution](DEPLOYMENT.md) for packaging and release checks.
 
 ## Rendering and inspection
 
