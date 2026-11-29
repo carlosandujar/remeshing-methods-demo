@@ -3,18 +3,18 @@ async function ready(page){await page.goto('/');await expect(page.locator('#sour
 test('quad demo runs alignment, emits polygon quads and visualizes its field',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await ready(page);await page.locator('#model').selectOption('cylinder');await page.locator('#algorithm').selectOption('quad-dominant');
   await page.locator('#iterations').fill('4');await page.locator('#run').click();await expect(page.locator('#status')).toContainText('Completed',{timeout:40000});await expect(page.locator('#status')).toContainText('quads');
-  await expect(page.locator('#analysis-state')).toContainText('cached');await page.locator('#color').selectOption('alignment');await expect(page.locator('#result-histogram')).toContainText('Cross-field');
-  await page.locator('#overlay-candidates').check();await page.locator('#timeline').fill('2');await expect(page.locator('#state-label')).toContainText('prepare');
+  await expect(page.locator('#analysis-state')).toHaveAttribute('data-state','ready');await page.locator('#color').selectOption('alignment');await expect(page.locator('#result-histogram')).toContainText('Cross-field');
+  await page.locator('#overlay-candidates').check();await page.locator('#timeline').fill('2');await expect(page.locator('#state-label')).toContainText('preparation');
   await page.screenshot({path:'artifacts/phase5-field.png',fullPage:true});
-  const last=await page.locator('#timeline').getAttribute('max');await page.locator('#timeline').fill(last);await expect(page.locator('#analysis-state')).toContainText('cached');await page.locator('#color').selectOption('quality');
+  const last=await page.locator('#timeline').getAttribute('max');await page.locator('#timeline').fill(last);await expect(page.locator('#analysis-state')).toHaveAttribute('data-state','ready');await page.locator('#color').selectOption('quality');
   await page.screenshot({path:'artifacts/phase5-quads.png',fullPage:true});expect(errors).toEqual([]);
 });
 test('dual demo rejects open surfaces and exposes uniform grid, QEF and cell inspection',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));await ready(page);await page.locator('#algorithm').selectOption('dual-contouring');
   await expect(page.locator('#run')).toBeDisabled();await expect(page.locator('#status')).toContainText('closed surface');
   await page.locator('#model').selectOption('box');await expect(page.locator('#run')).toBeEnabled();await page.locator('#run').click();await expect(page.locator('#status')).toContainText('Completed',{timeout:30000});await expect(page.locator('#status')).toContainText('active cells');
-  await expect(page.locator('#analysis-state')).toContainText('cached');await page.locator('#color').selectOption('quality');await page.screenshot({path:'artifacts/phase6-qef.png',fullPage:true});
-  await page.locator('#timeline').fill('2');await expect(page.locator('#state-label')).toContainText('hermite');await expect(page.locator('#export')).toBeDisabled();await expect(page.locator('#analysis-state')).toHaveText('Reference + diagnostics');
+  await expect(page.locator('#analysis-state')).toHaveAttribute('data-state','ready');await page.locator('#color').selectOption('quality');await page.screenshot({path:'artifacts/phase6-qef.png',fullPage:true});
+  await page.locator('#timeline').fill('2');await expect(page.locator('#state-label')).toContainText('Hermite');await expect(page.locator('#export')).toBeDisabled();await expect(page.locator('#analysis-state')).toHaveText('Before extraction');
   await page.locator('#overlay-cells').check();await page.locator('#overlay-samples').check();await page.locator('#overlay-normals').check();await page.screenshot({path:'artifacts/phase6-hermite.png',fullPage:true});
   await page.locator('#inspect-cell').click();await expect(page.locator('#dialog-body')).toContainText('Corner signs');await page.locator('#cell-index').fill('3');await expect(page.locator('#cell-data')).toContainText('Hermite samples');await page.locator('#close-dialog').click();
   expect(errors).toEqual([]);

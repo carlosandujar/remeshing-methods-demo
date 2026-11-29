@@ -1,18 +1,126 @@
 {
-  "id":"dual-contouring", "algorithm":"dual-contouring", "title":"Dual contouring", "subtitle":"Ju et al. · 2002",
-  "reference":"https://www.cs.wustl.edu/~taoju/research/dualContour.pdf",
-  "description":"Uniform-depth active octree leaves, geometric Hermite samples and one QEF vertex per cell. Requires a closed surface. Grid resolution can erase thin details; ambiguous or invalid output is rejected. No adaptive extraction or OpenVDB.",
-  "initialModel":"box", "models":["box","sphere","torus","cylinder","patch","head"],
-  "requirements":["oriented","manifold","nondegenerate","closed"],
-  "stages":["initial","classify","hermite","vertices","extract"],
-  "metrics":["quality","valence","length","area","distance"],
-  "display":{"edges":true,"vertices":false,"features":false},
-  "overlays":[{"id":"cells","label":"Cells","default":false},{"id":"signs","label":"Signs","default":false},{"id":"samples","label":"Hermite","default":false},{"id":"normals","label":"Normals","default":false},{"id":"dualPoints","label":"Cell vertices","default":false}],
-  "parameters":[
-    {"id":"depth","label":"Octree depth","type":"number","default":4,"min":2,"max":6,"step":1,"integer":true,"unit":"resolution = 2^depth"},
-    {"id":"placement","label":"Vertex placement","type":"select","default":"qef","options":[{"value":"qef","label":"Constrained QEF"},{"value":"centroid","label":"Sample centroid"}]},
-    {"id":"regularization","label":"QEF regularization","type":"number","default":0.00001,"min":0,"max":0.1,"step":0.00001},
-    {"id":"gridRotation","label":"Grid rotation","type":"number","default":0,"min":0,"max":45,"step":5,"unit":"degrees about Z"}
+  "id": "dual-contouring",
+  "algorithm": "dual-contouring",
+  "title": "Dual contouring",
+  "subtitle": "Ju et al. · 2002",
+  "reference": "https://www.cs.wustl.edu/~taoju/research/dualContour.pdf",
+  "description": "Reconstruct a closed surface from uniform grid samples using Hermite normals and one vertex per active cell.",
+  "initialModel": "box",
+  "models": [
+    "box",
+    "sphere",
+    "torus",
+    "cylinder",
+    "patch",
+    "head"
   ],
-  "editable":[{"id":"placeVertex","label":"Cell vertex placement","path":"./editable/place-vertex.js","signature":"placeVertex(context)","help":"Return [x,y,z] inside min/max, in the rotated grid frame (model units). samples contains Hermite {point,normal} pairs; centroid, qefPoint, rank, strategy and regularization are supplied."}]
+  "requirements": [
+    "oriented",
+    "manifold",
+    "nondegenerate",
+    "closed"
+  ],
+  "stages": [
+    "initial",
+    "classify",
+    "hermite",
+    "vertices",
+    "extract"
+  ],
+  "metrics": [
+    "quality",
+    "valence",
+    "length",
+    "area",
+    "distance"
+  ],
+  "display": {
+    "edges": true,
+    "vertices": false,
+    "features": false
+  },
+  "overlays": [
+    {
+      "id": "cells",
+      "label": "Cells",
+      "default": false
+    },
+    {
+      "id": "signs",
+      "label": "Signs",
+      "default": false
+    },
+    {
+      "id": "samples",
+      "label": "Hermite",
+      "default": false
+    },
+    {
+      "id": "normals",
+      "label": "Normals",
+      "default": false
+    },
+    {
+      "id": "dualPoints",
+      "label": "Cell vertices",
+      "default": false
+    }
+  ],
+  "parameters": [
+    {
+      "id": "depth",
+      "label": "Octree depth",
+      "type": "number",
+      "default": 4,
+      "min": 2,
+      "max": 6,
+      "step": 1,
+      "integer": true,
+      "unit": "resolution = 2^depth"
+    },
+    {
+      "id": "placement",
+      "label": "Vertex placement",
+      "type": "select",
+      "default": "qef",
+      "options": [
+        {
+          "value": "qef",
+          "label": "Constrained QEF"
+        },
+        {
+          "value": "centroid",
+          "label": "Sample centroid"
+        }
+      ]
+    },
+    {
+      "id": "regularization",
+      "label": "QEF regularization",
+      "type": "number",
+      "default": 0.00001,
+      "min": 0,
+      "max": 0.1,
+      "step": 0.00001
+    },
+    {
+      "id": "gridRotation",
+      "label": "Grid rotation",
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 45,
+      "step": 5,
+      "unit": "degrees about Z"
+    }
+  ],
+  "editable": [
+    {
+      "id": "placeVertex",
+      "label": "Cell vertex placement",
+      "path": "./editable/place-vertex.js",
+      "signature": "placeVertex(context)",
+      "help": "Return [x,y,z] inside min/max, in the rotated grid frame (model units). samples contains Hermite {point,normal} pairs; centroid, qefPoint, rank, strategy and regularization are supplied."
+    }
+  ]
 }

@@ -1,6 +1,6 @@
 # Plan de implementación: Remeshing Lab
 
-Estado: entregas 1–6 implementadas. La entrega 7 de validación conjunta ampliada queda pendiente. La aplicación estática se sirve desde `app/`; las comprobaciones y simplificaciones de las nuevas demos se registran en `docs/VALIDATION_5_6.md` y `docs/ALGORITHMS_5_6.md`.
+Estado: entregas 1–7 completadas. La aplicación estática se sirve desde `app/` y se prepara para distribución con `npm run package:static`. La validación conjunta, las medidas y sus límites están en `docs/VALIDATION_7.md`; las simplificaciones geométricas siguen documentadas en `docs/ALGORITHMS_5_6.md`.
 
 ## Registro de avance
 
@@ -10,7 +10,16 @@ Estado: entregas 1–6 implementadas. La entrega 7 de validación conjunta ampli
 - [x] Entrega 4: métricas de caras, valencias, densidad, quads, alineación con curvas protegidas y fidelidad muestreada; mapas e histogramas compartidos.
 - [x] Entrega 5: variante docente de Lai–Kobbelt–Hu con fuerzas incrementales, campo 4-simétrico, agregación de cadenas, extracción de quads y mejora posterior. Salida conforme con triángulos residuales; simplificaciones explícitas en `docs/ALGORITHMS_5_6.md`.
 - [x] Entrega 6: dual contouring uniforme con octree activo, signos, Hermite, QEF restringido, inspector de celdas y validación de cierre/orientación.
-- [ ] Entrega 7: integración de las tres demos y validación final conjunta.
+- [x] Entrega 7: integración conjunta, 17 casos geométricos, medidas por etapa, control de recursos, interfaz docente con tooltips y autoría, oclusión de puntos, guías y paquete estático verificado bajo subruta. Pasan 34 pruebas numéricas y 18 de navegador.
+
+Decisiones de cierre de la entrega 7:
+
+- Cabecera “Designed by C. Andujar”; eliminados el icono previo al título, la numeración de visores y las etiquetas redundantes. Ayudas centradas en parámetros, medidas y conceptos de remeshing.
+- Puntos de diagnóstico y vértices seleccionados con prueba de profundidad; una referencia translúcida también oculta los puntos posteriores.
+- Redibujado por cambios, sin renderizado continuo en reposo. Eliminada una reconstrucción duplicada del visor original.
+- Caché de métricas LRU independiente de 8 MiB y liberación de Workers de análisis en éxito, error y sustitución. Presupuestos geométricos anteriores conservados según las medidas documentadas.
+- Distribución `dist/` con licencias y manifiesto SHA-256; comprobadas carga bajo `/teaching/remeshing/`, las tres demos y exportación OBJ poligonal. Sin publicación automática.
+- `.gitignore` revisado: ya excluye `dist/`, `artifacts/`, `tmp/` e informes de pruebas. Los ejemplos añadidos por el propietario se preservan.
 
 Decisiones de implementación para las entregas 1–4:
 

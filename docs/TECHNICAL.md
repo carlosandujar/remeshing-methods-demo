@@ -28,11 +28,11 @@ Callback contexts are deeply frozen; numeric return values are checked. The UI v
 
 Histories contain exact geometry, faces, constraints, stage, iteration, operation totals, execution revision and elapsed time. At most 80 states and approximately 24 MB of serialized geometry are retained; the initial and latest state are always preserved, even if either alone exceeds the budget. Old intermediate states are evicted and counted. Playback never interpolates or recomputes code, so nondeterministic callbacks replay their stored geometry exactly. Individual-operation recording is limited to inputs with at most 250 starting triangles. Finer detail can evict earlier phase snapshots.
 
-Memory accounting covers stored serialized snapshots, not total JS/GPU overhead or cached metric arrays. Geometry guards: 35,000 allocated vertex slots, 150,000 face slots, 12 split passes, and bounded callback displacement/sizing. OBJ input is limited to 12 MB, 30,000 vertices and 60,000 faces. These are protective limits, not promises of interactive performance for every input.
+Geometry history accounting estimates serialized snapshot size, not total JS/GPU overhead. Analyses have a separate 8 MiB least-recently-used cache; evicting metrics leaves geometry steps intact, and evicting a geometry step also releases its metrics. A single current analysis may exceed the cache budget so the selected mesh remains measurable. Geometry guards: 35,000 allocated vertex slots, 150,000 face slots, 12 split passes, and bounded callback displacement/sizing. OBJ input is limited to 12 MB, 30,000 vertices and 60,000 faces. These are protective limits, not promises of interactive performance for every input.
 
 ## Metrics
 
-Metrics run in a separate trusted module Worker and are cached per snapshot. Switching cameras or display modes never runs remeshing again. Changing the snapshot cancels stale analysis.
+Metrics run in a separate trusted module Worker and are cached per snapshot. Switching cameras or display modes never runs remeshing again. Changing the snapshot cancels stale analysis. Completion, calculation errors and script-loading failures all terminate their associated analysis Worker; stale replies cannot terminate a newer request.
 
 - Triangle quality: `4 sqrt(3) A / (a²+b²+c²)`, 1 for an equilateral triangle. Minimum corner angle in degrees.
 - Quad angles use unsigned 3D angles between adjacent sides. Side ratio is longest/shortest side. Relative warpage is the maximum distance to the centroid plane with Newell normal, divided by longest side. Concavity uses signed successive turns relative to that normal. Degenerate or concave quads receive display quality 0; otherwise display quality is `(1 - maximum angle error / 90) / sideRatio / (1 + 4 * warpage)`, clamped below at 0. This is a teaching score, not the triangle measure or a FEM Jacobian metric.
@@ -54,6 +54,18 @@ The input validator flags duplicate faces, nonmanifold edges/vertex fans, incons
 Browser configuration uses an installed Google Chrome when available. Set `BROWSER_EXECUTABLE` to an alternative Chromium executable, or install Playwright Chromium with `npx playwright install chromium`. Only development verification needs Playwright; serving `app/` does not.
 
 See `docs/VALIDATION.md` for the initial deliveries and `docs/VALIDATION_5_6.md` for the added algorithms. Detailed processing stages, approximations and QEF safeguards are in `docs/ALGORITHMS_5_6.md`.
+
+Phase 7 adds `npm run verify:matrix`, `npm run profile:browser` and a tested static package. See `docs/VALIDATION_7.md`, `docs/CLASSROOM_GUIDE.md` and `docs/DEPLOYMENT.md`.
+
+## Rendering and inspection
+
+Each viewport has a dirty flag. Camera changes, resizing, geometry changes, coloring, selection and diagnostic toggles invalidate the view. The animation callback renders only dirty views, avoiding continuous idle redraw. Model replacement disposes old geometries/materials while retaining the two WebGL contexts. A duplicate source rebuild during model installation was removed.
+
+Diagnostic points use depth testing and do not write depth. They render after the surface in the transparent pass. Translucent reference stages add a colorless opaque depth pass using the same geometry, so the surface still occludes rear points. Shared geometry is disposed only once. Selected vertex points also respect depth. Browser tests compare actual framebuffer pixels for front/behind points in both opaque and translucent modes.
+
+`applicationDiagnostics()` is a read-only local measurement export for verification, with capped timing histories, resource counts, camera poses and history/cache sizes. `measureRendering()` explicitly synchronizes the graphics context for profiling; normal interaction does not call it. Measurement data stays in memory and is not displayed or transmitted. Snapshot delivery timestamps cover serialization, the iframe relay and main-thread queuing; they are latency measurements, not pure memcpy throughput. Computation and validation can overlap, so profiling columns are not additive.
+
+Tooltip text and method guides use remeshing terminology. Controls expose mouse and keyboard tooltips; measurement definitions and units are available on focus. Worker, cache, package and buffer details remain in these technical documents.
 
 ## Added algorithms and UI state
 

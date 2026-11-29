@@ -1,6 +1,6 @@
 {
   "name": "remeshing-lab",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -10,7 +10,10 @@
     "check": "node scripts/check.js",
     "test:browser": "playwright test",
     "benchmark": "node scripts/benchmark.js",
-    "benchmark:new": "node scripts/benchmark-new.js"
+    "benchmark:new": "node scripts/benchmark-new.js",
+    "verify:matrix": "node scripts/verify-matrix.js",
+    "package:static": "node scripts/package-static.js",
+    "profile:browser": "node scripts/profile-browser.js"
   },
   "engines": {
     "node": ">=20"

@@ -11,13 +11,14 @@ export function metricColor(value,range,mode) {
 }
 export class MeshViewer {
   constructor(container,onSelect,onCameraChange) {
-    this.container=container;this.onSelect=onSelect;this.onCameraChange=onCameraChange;this.mode='solid';this.pickMode='face';this.selection=null;
+    this.container=container;this.onSelect=onSelect;this.onCameraChange=onCameraChange;this.mode='solid';this.pickMode='face';this.selection=null;this.dirty=true;this.renderStats={frames:0,lastMs:0,totalMs:0};
     this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#f4f6f5');
     this.camera=new THREE.PerspectiveCamera(38,1,0.005,1000);this.camera.up.set(0,0,1);
     this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setClearColor('#f4f6f5');
     this.renderer.domElement.tabIndex=0;this.renderer.domElement.setAttribute('aria-label','Interactive mesh: drag to rotate, right-drag to pan, scroll to zoom. Click to select.');container.prepend(this.renderer.domElement);
+    this.renderer.domElement.dataset.tooltip='Drag to rotate, right-drag to pan, and scroll to zoom. Click a face, edge or vertex to inspect it.';
     this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=false;this.controls.minDistance=0.02;this.controls.maxDistance=80;
-    this.controls.addEventListener('change',()=>{if(!this.syncing)this.onCameraChange(this);});
+    this.controls.addEventListener('change',()=>{this.dirty=true;if(!this.syncing)this.onCameraChange(this);});
     this.scene.add(new THREE.HemisphereLight(0xffffff,0x6d7e79,2.3));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(2,-3,5);this.scene.add(light);
     this.group=new THREE.Group();this.diagnosticGroup=new THREE.Group();this.scene.add(this.group,this.diagnosticGroup);this.ray=new THREE.Raycaster();
     this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(container);
@@ -27,14 +28,16 @@ export class MeshViewer {
   }
   reset(){this.syncing=true;this.camera.position.set(2.5,-3.6,2.2);this.camera.zoom=1;this.controls.target.set(0,0,0);this.camera.updateProjectionMatrix();this.controls.update();this.syncing=false;this.onCameraChange?.(this);}
   syncFrom(other){this.syncing=true;this.camera.position.copy(other.camera.position);this.camera.quaternion.copy(other.camera.quaternion);this.camera.up.copy(other.camera.up);this.camera.zoom=other.camera.zoom;this.controls.target.copy(other.controls.target);this.camera.updateProjectionMatrix();this.controls.update();this.syncing=false;}
-  resize(){const w=this.container.clientWidth,h=this.container.clientHeight;if(w&&h){this.renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}}
-  clear(){for(const child of [...this.group.children]){child.geometry?.dispose();if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material?.dispose();this.group.remove(child);}}
+  resize(){const w=this.container.clientWidth,h=this.container.clientHeight;if(w&&h){this.renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();this.dirty=true;}}
+  clear(){const geometries=new Set();for(const child of [...this.group.children]){if(child.geometry)geometries.add(child.geometry);if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material?.dispose();this.group.remove(child);}for(const geometry of geometries)geometry.dispose();}
   setMesh(data,referenceBounds){
     this.clear();this.clearDiagnostics();this.selectionObject=null;this.data=data;this.mesh=new Mesh(data);this.referenceBounds=referenceBounds;this.selection=null;
     const {triangles,faceIds}=triangulateMesh(data);this.triangles=triangles;this.faceIds=faceIds;
     const coords=[];for(const t of triangles)for(const id of t)coords.push(...this.displayPoint(data.positions[id]));
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(coords.length),3));geometry.computeVertexNormals();
     this.surface=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));this.group.add(this.surface);
+    // A depth-only opaque pass lets a translucent reference still occlude samples.
+    this.depthSurface=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,depthTest:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));this.depthSurface.renderOrder=-10;this.depthSurface.visible=false;this.group.add(this.depthSurface);
     const lines=[],features=[];
     for(const e of this.mesh.edges.values()){const points=[...this.displayPoint(data.positions[e.a]),...this.displayPoint(data.positions[e.b])];lines.push(...points);if(this.mesh.constraints.has(e.key))features.push(...points);}
     const line=(array,color,opacity)=>new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(array,3)),new THREE.LineBasicMaterial({color,transparent:true,opacity}));
@@ -43,17 +46,17 @@ export class MeshViewer {
     this.setDisplay(this.display||{edges:true,vertices:false,features:true});this.setColors();
   }
   displayPoint(p){return p.map((v,i)=>(v-this.referenceBounds.center[i])*this.referenceBounds.scale);}
-  setDisplay(options){this.display=options;if(!this.edges)return;this.edges.visible=options.edges;this.points.visible=options.vertices;this.features.visible=options.features;}
+  setDisplay(options){this.display=options;this.dirty=true;if(!this.edges)return;this.edges.visible=options.edges;this.points.visible=options.vertices;this.features.visible=options.features;}
   setColors(values=null,range=[0,1],mode='solid'){
-    if(!this.surface)return;this.mode=mode;const colors=this.surface.geometry.attributes.color;
+    if(!this.surface)return;this.dirty=true;this.mode=mode;const colors=this.surface.geometry.attributes.color;
     this.faceIds.forEach((fid,i)=>{const c=values?metricColor(values[fid],range,mode):new THREE.Color('#b8d8cc');for(let j=0;j<3;j++)colors.setXYZ(i*3+j,c.r,c.g,c.b);});colors.needsUpdate=true;
   }
   setSelection(selection){
-    this.selection=selection;
+    this.selection=selection;this.dirty=true;
     if(this.selectionObject){this.selectionObject.geometry.dispose();this.selectionObject.material.dispose();this.group.remove(this.selectionObject);this.selectionObject=null;}
     if(!selection)return;
     const {type,id}=selection;let object;
-    if(type==='vertex')object=new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...this.displayPoint(this.data.positions[id]))]),new THREE.PointsMaterial({color:'#e77639',size:11,sizeAttenuation:false,depthTest:false}));
+    if(type==='vertex')object=new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...this.displayPoint(this.data.positions[id]))]),new THREE.PointsMaterial({color:'#e77639',size:11,sizeAttenuation:false,depthTest:true,depthWrite:false,transparent:true}));
     else {
       const ids=type==='face'?this.data.faces[id]:id.split(':').map(Number),points=[];
       for(let i=0;i<(type==='face'?ids.length:1);i++)for(const v of [ids[i],ids[(i+1)%ids.length]])points.push(new THREE.Vector3(...this.displayPoint(this.data.positions[v])));
@@ -73,14 +76,15 @@ export class MeshViewer {
     }
     this.onSelect(selection);
   }
-  render(){this.renderer.render(this.scene,this.camera);}
+  render(force=false){if(!force&&!this.dirty)return false;const start=performance.now();this.renderer.render(this.scene,this.camera);const elapsed=performance.now()-start;this.renderStats.frames++;this.renderStats.lastMs=elapsed;this.renderStats.totalMs+=elapsed;this.dirty=false;return true;}
   clearDiagnostics(){for(const child of [...this.diagnosticGroup.children]){child.geometry.dispose();child.material.dispose();this.diagnosticGroup.remove(child);}}
   setDiagnostics(data={},options={}){
-    this.clearDiagnostics();if(!this.referenceBounds)return;
+    this.clearDiagnostics();this.dirty=true;if(!this.referenceBounds)return;
     const scale=this.referenceBounds.extent*0.025;
     if(this.surface){this.surface.material.transparent=Boolean(data.referenceOnly);this.surface.material.opacity=data.referenceOnly?0.18:1;this.surface.material.depthWrite=!data.referenceOnly;}
+    if(this.depthSurface)this.depthSurface.visible=Boolean(data.referenceOnly);
     const lines=(coords,color,opacity=0.8)=>{if(!coords.length)return;const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(coords.flatMap(p=>this.displayPoint(p)),3));const line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:true,opacity}));this.diagnosticGroup.add(line);};
-    const points=(coords,color,size=4)=>{if(!coords.length)return;this.diagnosticGroup.add(new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(coords.flatMap(p=>this.displayPoint(p)),3)),new THREE.PointsMaterial({color,size,sizeAttenuation:false,depthTest:false})));};
+    const points=(coords,color,size=4)=>{if(!coords.length)return;const object=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(coords.flatMap(p=>this.displayPoint(p)),3)),new THREE.PointsMaterial({color,size,sizeAttenuation:false,depthTest:true,depthWrite:false,transparent:true}));object.renderOrder=5;this.diagnosticGroup.add(object);};
     if(options.directions&&data.field){const strong=[],uncertain=[],stride=Math.max(1,Math.ceil(data.field.length/350));data.field.forEach((frame,id)=>{if(!frame||id%stride||!this.data.positions[id])return;const out=frame.confidence<0.15?uncertain:strong,p=this.data.positions[id];for(const axis of [frame.x,frame.y])out.push(p.map((v,i)=>v-axis[i]*scale),p.map((v,i)=>v+axis[i]*scale));});lines(strong,'#427da7');lines(uncertain,'#9ba2aa',0.65);}
     if(options.candidates&&data.candidates){const coords=[];for(const key of data.candidates){const [a,b]=key.split(':').map(Number);if(this.data.positions[a]&&this.data.positions[b])coords.push(this.data.positions[a],this.data.positions[b]);}lines(coords,'#d77d64',0.85);}
     if(data.kind==='dual'&&data.grid){

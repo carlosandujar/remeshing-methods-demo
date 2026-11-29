@@ -1,16 +1,16 @@
 import { test,expect } from '@playwright/test';
-const ready=async page=>{await page.goto('/');await expect(page.locator('#source-counts')).toContainText('V');await expect(page.locator('#analysis-state')).not.toHaveText('Calculating…');await expect(page.locator('#status')).not.toContainText('failed');};
+const ready=async page=>{await page.goto('/');await expect(page.locator('#source-counts')).toContainText('V');await expect(page.locator('#analysis-state')).toHaveAttribute('data-state','ready');await expect(page.locator('#status')).not.toContainText('failed');};
 test('loads offline assets, renders both canvases, remeshes and replays cached states',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));const external=[];page.on('request',r=>{if(!r.url().startsWith('http://127.0.0.1:4174')&&!r.url().startsWith('blob:')&&!r.url().startsWith('data:'))external.push(r.url());});
   await ready(page);expect(await page.locator('canvas').count()).toBe(2);
   const original=await page.locator('#source-counts').textContent();
   await page.locator('#run').click();await expect(page.locator('#status')).toContainText('Completed',{timeout:30000});
   expect(await page.locator('#source-counts').textContent()).toBe(original);expect(await page.locator('#result-counts').textContent()).not.toBe(original);
-  await expect(page.locator('#analysis-state')).toContainText('cached');
+  await expect(page.locator('#analysis-state')).toHaveAttribute('data-state','ready');
   await page.locator('#color').selectOption('quality');await expect(page.locator('#source-histogram')).toBeVisible();await expect(page.locator('#result-histogram')).toBeVisible();
   await page.locator('#timeline').fill('0');await expect(page.locator('#result-counts')).toHaveText(original);
-  await page.locator('#next').click();await expect(page.locator('#state-label')).toHaveText('0 · triangulate');
-  const last=await page.locator('#timeline').getAttribute('max');await page.locator('#timeline').fill(last);await expect(page.locator('#analysis-state')).toContainText('cached');
+  await page.locator('#next').click();await expect(page.locator('#state-label')).toHaveText('Triangulation');
+  const last=await page.locator('#timeline').getAttribute('max');await page.locator('#timeline').fill(last);await expect(page.locator('#analysis-state')).toHaveAttribute('data-state','ready');
   expect(errors).toEqual([]);expect(external).toEqual([]);
   await page.screenshot({path:'artifacts/phase4-desktop.png',fullPage:true});
 });
@@ -47,7 +47,7 @@ test('responsive layout keeps both viewers and controls usable',async({page})=>{
   await page.screenshot({path:'artifacts/phase4-narrow.png',fullPage:true});
 });
 test('camera orbit, pan and zoom stay synchronized',async({page})=>{
-  await ready(page);await page.locator('#model').selectOption('sphere');await expect(page.locator('#analysis-state')).not.toHaveText('Calculating…');
+  await ready(page);await page.locator('#model').selectOption('sphere');await expect(page.locator('#analysis-state')).toHaveAttribute('data-state','ready');
   await page.addStyleTag({content:'.viewport>:not(canvas){visibility:hidden!important} #viewers{grid-template-columns:minmax(0,1fr) 4px minmax(0,1fr)!important}'});
   const source=page.locator('#source-view canvas'),result=page.locator('#result-view canvas');
   const box=await source.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;

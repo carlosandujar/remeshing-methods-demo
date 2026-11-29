@@ -1,6 +1,6 @@
 # Remeshing Lab
 
-A static geometry processing laboratory with synchronized 3D views, editable JavaScript functions and stored execution stages. Implementation covers deliveries 1–6 of [the plan](IMPLEMENTATION_PLAN.md): isotropic, incremental quad-dominant and uniform dual-contouring demos.
+A static geometry processing laboratory designed by C. Andujar, with synchronized 3D views, editable JavaScript functions and step-by-step comparison. All seven deliveries of [the plan](IMPLEMENTATION_PLAN.md) are complete: three remeshing demos, integration checks and a static distribution.
 
 ## Run
 
@@ -32,6 +32,16 @@ npm run check
 Browser regression checks require development dependencies (`npm ci`) and an installed Chrome or a compatible Playwright Chromium. See [verification](docs/TECHNICAL.md#verification).
 
 `npm run benchmark:new` exercises both added algorithms on the predefined models and writes measurements to ignored `artifacts/`.
+
+`npm run verify:matrix` checks 17 geometry/parameter combinations. `npm run profile:browser` measures import, computation, result delivery, analysis, rendering and retained resources separately. See the [phase 7 verification record](docs/VALIDATION_7.md).
+
+## Teaching and distribution
+
+Hover or focus controls and measurement names for definitions. The header credits the design, the viewports omit redundant labels, and diagnostic points respect surface occlusion. Views redraw when their content or camera changes.
+
+The [classroom guide](docs/CLASSROOM_GUIDE.md) contains exercises for triangle regularization, cross-field alignment and QEF reconstruction. API contracts and implementation details are kept in the project documentation rather than the student-facing interface.
+
+Run `npm run package:static` to prepare `dist/`, including license notices and a SHA-256 asset manifest. The package is tested under a nested URL path with all three algorithms. See [deployment instructions](docs/DEPLOYMENT.md). Packaging does not publish the site.
 
 ## Teaching scope
 
