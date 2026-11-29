@@ -49,3 +49,13 @@ Open meshes have no well-defined solid interior for this demo. Thin layers may f
 - Cell vertices and other diagnostic points are hidden by the surface when they are behind it. Rotate the model to inspect the opposite side.
 
 For reproducible comparisons, record the model, method, parameters and edited functions. **Mesh details** shows the parameters and functions associated with the displayed completed run. **Export OBJ** exports the currently displayed generated mesh.
+
+## Restricted Delaunay: surface balls and sample insertion
+
+1. Choose Irregular sphere and Restricted Delaunay. For a short complete step history, set the insertion budget to 6. Run.
+2. Move to Choose facet, enable Voronoi dual and Empty ball, and rotate both views to expose the highlighted triangle. Explain why the dual intersection is equidistant from the triangle vertices.
+3. Open Inspect facet. Compare the planar circumcenter with the surface ball center and read their offset. Explain why projecting a planar circumcenter is a different insertion rule.
+4. Advance once. The new sample is the preceding ball center. Enable New facets and observe the connectivity change. The displayed old ball now contains the inserted point at its center.
+5. Increase the budget, then vary target size, angle and approximation independently. Distinguish Criteria satisfied from Insertion budget reached. Compare quality and sampled fidelity.
+6. Change facetPriority to favor angle violations, rerun with the same seed and compare insertion order. Confirm that the initial samples are repeatable and that a zero score does not remove failing facets.
+7. Try the open patch and explain the closed-input requirement of this demo. Discuss why protected boundaries and sharp features need a different treatment.

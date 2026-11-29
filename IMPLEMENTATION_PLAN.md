@@ -1,6 +1,6 @@
 # Plan de implementación: Remeshing Lab
 
-Estado: entregas 1–7 completadas. La aplicación estática se sirve desde `app/` y se prepara para distribución con `npm run package:static`. La validación conjunta, las medidas y sus límites están en `docs/VALIDATION_7.md`; las simplificaciones geométricas siguen documentadas en `docs/ALGORITHMS_5_6.md`.
+Estado: entregas 1–7 completadas. Añadida posteriormente una cuarta demo de Delaunay restringida a superficies cerradas sin características protegidas; la densidad adaptativa sigue aplazada. La aplicación estática se sirve desde `app/` y se prepara para distribución con `npm run package:static`. La validación conjunta, las medidas y sus límites están en `docs/VALIDATION_7.md`; las simplificaciones geométricas siguen documentadas en `docs/ALGORITHMS_5_6.md`.
 
 ## Registro de avance
 
@@ -241,3 +241,13 @@ Aceptación final: las tres demos funcionan desde alojamiento estático con sus 
 7. Integración, mediciones y documentación.
 
 Al cerrar cada entrega: comprobar sus criterios de aceptación, actualizar este plan con resultados y decisiones, revisar `.gitignore` y dejar documentadas las limitaciones pendientes. Las ampliaciones de densidad adaptativa y dual contouring adaptativo requieren un alcance posterior explícito.
+
+## Ampliación posterior: Delaunay restringida
+
+- [x] Cuarta configuración y núcleo de refinamiento uniforme con Delaunay 3D y restricción por intersección de aristas duales de Voronoi.
+- [x] Alcance acordado: superficies cerradas, orientadas y sin curvas/esquinas protegidas; sin densidad adaptativa.
+- [x] Muestreo repetible, criterios de tamaño/ángulo/aproximación, prioridad editable en JS y parada explícita por criterios o presupuesto.
+- [x] Historial de elección/inserción, muestras, faceta, dual, bola vacía, nuevas facetas e inspector numérico.
+- [x] Validación de cierre, orientación, componentes, Euler y bolas vacías; exportación triangular y distribución sin CDN.
+
+Construcción, simplificaciones y límites: `docs/RESTRICTED_DELAUNAY.md`. El `.gitignore` existente ya cubre informes y capturas; el bundle y sus licencias se versionan como recursos de ejecución.

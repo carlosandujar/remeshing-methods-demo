@@ -1,20 +1,21 @@
 // Bundle a fixed list of trusted local ES modules into a classic Worker string.
 // No build step and no network capability are needed inside the sandbox.
-const modulePaths=['core/math','core/linear','core/qef','core/triangulate','io/obj','core/mesh','core/spatial','core/constraints','core/direction-field','metrics/quality','algorithms/isotropic','algorithms/quad-dominant','algorithms/dual-contouring'];
+const modulePaths=['core/math','core/linear','core/qef','core/triangulate','io/obj','core/mesh','core/spatial','core/constraints','core/direction-field','metrics/quality','algorithms/isotropic','algorithms/quad-dominant','algorithms/dual-contouring','vendor/delaunay','algorithms/restricted-delaunay'];
+const moduleURL=path=>new URL(path==='vendor/delaunay'?'../../vendor/delaunay/triangulate.js':`../${path}.js`,import.meta.url);
 let bundlePromise;
 async function workerSource(){
   if(!bundlePromise)bundlePromise=(async()=>{
     const modules=await Promise.all(modulePaths.map(async path=>{
-      const url=new URL(`../${path}.js`,import.meta.url),response=await fetch(url);if(!response.ok)throw new Error(`Cannot load worker module ${path}.`);
+      const url=moduleURL(path),response=await fetch(url);if(!response.ok)throw new Error(`Cannot load worker module ${path}.`);
       let source=await response.text();const exports=[];
       source=source.replace(/import\s+\{([^}]+)\}\s+from\s+['"]([^'"]+)['"];?/g,(_,names,relative)=>{
-        const resolved=new URL(relative,url).pathname,match=modulePaths.find(p=>resolved.endsWith(`/js/${p}.js`));if(!match)throw new Error('Unknown worker dependency.');return `const {${names}} = require(${JSON.stringify(match)});`;
+        const resolved=new URL(relative,url).href,match=modulePaths.find(p=>resolved===moduleURL(p).href);if(!match)throw new Error('Unknown worker dependency.');return `const {${names}} = require(${JSON.stringify(match)});`;
       });
       source=source.replace(/export\s+(class|function|const|let)\s+(\w+)/g,(_,kind,name)=>{exports.push(name);return `${kind} ${name}`;});
       if(/\b(?:import|export)\s/.test(source.replace(/\/\/[^\n]*/g,'')))throw new Error(`Unsupported worker module syntax in ${path}.`);
       return `${JSON.stringify(path)}: (require) => {${source}\nreturn {${exports.join(',')}};}`;
     }));
-    return `"use strict";const modules={${modules.join(',\n')}};const cache={};function require(id){return cache[id]||(cache[id]=modules[id](require));}\nself.onmessage=({data})=>{try{const registry={isotropic:()=>require('algorithms/isotropic').runIsotropic,'quad-dominant':()=>require('algorithms/quad-dominant').runQuadDominant,'dual-contouring':()=>require('algorithms/dual-contouring').runDualContouring};const entry=registry[data.algorithm||'isotropic'];if(!entry)throw new Error('Unknown algorithm.');entry()(data,event=>{event.sentAt=Date.now();self.postMessage(event);});}catch(error){self.postMessage({type:'error',message:error.message});}};`;
+    return `"use strict";const modules={${modules.join(',\n')}};const cache={};function require(id){return cache[id]||(cache[id]=modules[id](require));}\nself.onmessage=({data})=>{try{const registry={isotropic:()=>require('algorithms/isotropic').runIsotropic,'quad-dominant':()=>require('algorithms/quad-dominant').runQuadDominant,'dual-contouring':()=>require('algorithms/dual-contouring').runDualContouring,'restricted-delaunay':()=>require('algorithms/restricted-delaunay').runRestrictedDelaunay};const entry=registry[data.algorithm||'isotropic'];if(!entry)throw new Error('Unknown algorithm.');entry()(data,event=>{event.sentAt=Date.now();self.postMessage(event);});}catch(error){self.postMessage({type:'error',message:error.message});}};`;
   })().catch(error=>{bundlePromise=null;throw error;});
   return bundlePromise;
 }

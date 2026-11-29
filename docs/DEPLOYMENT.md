@@ -42,6 +42,6 @@ npm run profile:browser
 npm run package:static
 ```
 
-Only browser development checks need `npm ci` and Chrome/Playwright Chromium. The browser distribution test regenerates the package, serves it below a URL prefix, checks manifest hashes, runs all three methods and imports the exported OBJ to verify real quad faces.
+Only browser development checks need `npm ci` and Chrome/Playwright Chromium. The browser distribution test regenerates the package, serves it below a URL prefix, checks manifest hashes, runs all four methods and imports the exported OBJ to verify real quad faces.
 
 See `THIRD_PARTY_NOTICES.md`, the included vendor licenses and the MakeHuman CC0 attribution before redistribution. Project-local example files added by the owner are included when packaging `app/`; review their rights before publishing them.

@@ -88,6 +88,22 @@ export class MeshViewer {
     const points=(coords,color,size=4)=>{if(!coords.length)return;const object=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(coords.flatMap(p=>this.displayPoint(p)),3)),new THREE.PointsMaterial({color,size,sizeAttenuation:false,depthTest:true,depthWrite:false,transparent:true}));object.renderOrder=5;this.diagnosticGroup.add(object);};
     if(options.directions&&data.field){const strong=[],uncertain=[],stride=Math.max(1,Math.ceil(data.field.length/350));data.field.forEach((frame,id)=>{if(!frame||id%stride||!this.data.positions[id])return;const out=frame.confidence<0.15?uncertain:strong,p=this.data.positions[id];for(const axis of [frame.x,frame.y])out.push(p.map((v,i)=>v-axis[i]*scale),p.map((v,i)=>v+axis[i]*scale));});lines(strong,'#007bc0');lines(uncertain,'#b2b2b2',0.65);}
     if(options.candidates&&data.candidates){const coords=[];for(const key of data.candidates){const [a,b]=key.split(':').map(Number);if(this.data.positions[a]&&this.data.positions[b])coords.push(this.data.positions[a],this.data.positions[b]);}lines(coords,'#cb007d',0.85);}
+    if(data.kind==='delaunay'){
+      const faceLines=faces=>faces.flatMap(f=>f.flatMap((v,i)=>[data.points[v],data.points[f[(i+1)%f.length]]]));
+      if(options.restricted&&data.referenceOnly)lines(faceLines(data.restrictedFaces||[]),'#333333',0.8);
+      if(options.surfaceSamples)points(data.points||[],'#007bc0',4);
+      if(options.newFacets)lines(faceLines(data.addedFaces||[]),'#cb7000',0.95);
+      const selected=data.selected;
+      if(selected){
+        if(options.chosenFacet){lines(selected.points.flatMap((p,i)=>[p,selected.points[(i+1)%3]]),'#cb007d',1);points([selected.center],'#cb007d',8);}
+        if(options.voronoiDual){lines(selected.dual,'#cb007d',1);points([selected.circumcenter],'#cb7000',5);lines([selected.circumcenter,selected.center],'#cb7000');}
+        if(options.delaunayBall){
+          const radius=selected.radius*this.referenceBounds.scale,geometry=new THREE.SphereGeometry(radius,20,12),sphere=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:'#cb007d',wireframe:true,transparent:true,opacity:0.25,depthWrite:false}));
+          sphere.position.set(...this.displayPoint(selected.center));this.diagnosticGroup.add(sphere);
+        }
+      }
+      if(data.inserted)points([data.inserted],'#cb007d',9);
+    }
     if(data.kind==='dual'&&data.grid){
       const grid=data.grid,{center,c,s}=grid.transform,toWorld=p=>[center[0]+c*p[0]-s*p[1],center[1]+s*p[0]+c*p[1],center[2]+p[2]],offsets=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
       if(options.cells){const coords=[],stride=Math.max(1,Math.ceil(grid.cells.length/1200));grid.cells.forEach((cell,id)=>{if(id%stride)return;const corners=offsets.map(o=>toWorld(cell.min.map((v,i)=>v+o[i]*grid.step)));for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit))coords.push(corners[i],corners[i|bit]);});lines(coords,'#666666',0.26);}

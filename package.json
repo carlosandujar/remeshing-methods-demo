@@ -1,6 +1,6 @@
 {
   "name": "remeshing-lab",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "license": "MIT",
@@ -13,12 +13,14 @@
     "benchmark:new": "node scripts/benchmark-new.js",
     "verify:matrix": "node scripts/verify-matrix.js",
     "package:static": "node scripts/package-static.js",
-    "profile:browser": "node scripts/profile-browser.js"
+    "profile:browser": "node scripts/profile-browser.js",
+    "vendor:delaunay": "node scripts/vendor-delaunay.js"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
-    "@playwright/test": "1.56.1"
+    "@playwright/test": "1.56.1",
+    "delaunay-triangulate": "1.1.6"
   }
 }

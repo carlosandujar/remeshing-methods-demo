@@ -1,0 +1,154 @@
+{
+  "id": "restricted-delaunay",
+  "algorithm": "restricted-delaunay",
+  "title": "Restricted Delaunay",
+  "subtitle": "Boissonnat–Oudot · 2003",
+  "reference": "https://www-graphics.stanford.edu/courses/cs468-05-winter/Papers/Oudot_Boissonnat/oudot_boissonnat_SGP.pdf",
+  "description": "Refine surface samples by intersecting dual Voronoi edges with a closed reference surface.",
+  "initialModel": "sphere",
+  "models": [
+    "sphere",
+    "torus",
+    "box",
+    "cylinder",
+    "patch",
+    "head"
+  ],
+  "requirements": [
+    "oriented",
+    "manifold",
+    "nondegenerate",
+    "closed",
+    "unprotected"
+  ],
+  "stages": [
+    "initial",
+    "sample",
+    "choose",
+    "refine",
+    "delaunay-result"
+  ],
+  "metrics": [
+    "quality",
+    "valence",
+    "length",
+    "area",
+    "distance"
+  ],
+  "display": {
+    "edges": true,
+    "vertices": false,
+    "features": false
+  },
+  "overlays": [
+    {
+      "id": "surfaceSamples",
+      "label": "Samples",
+      "default": true
+    },
+    {
+      "id": "restricted",
+      "label": "Restricted complex",
+      "default": true
+    },
+    {
+      "id": "chosenFacet",
+      "label": "Chosen facet",
+      "default": true
+    },
+    {
+      "id": "voronoiDual",
+      "label": "Voronoi dual",
+      "default": true
+    },
+    {
+      "id": "delaunayBall",
+      "label": "Empty ball",
+      "default": false
+    },
+    {
+      "id": "newFacets",
+      "label": "New facets",
+      "default": false
+    }
+  ],
+  "parameters": [
+    {
+      "id": "targetRatio",
+      "label": "Target edge length",
+      "type": "number",
+      "default": 0.22,
+      "min": 0.03,
+      "max": 0.5,
+      "step": 0.01,
+      "unit": "× original extent",
+      "tooltip": "Uniform size criterion: the surface Delaunay ball radius must be at most target edge length / √3, the radius of an equilateral triangle of that size."
+    },
+    {
+      "id": "minAngle",
+      "label": "Minimum angle",
+      "type": "number",
+      "default": 20,
+      "min": 0,
+      "max": 30,
+      "step": 1,
+      "unit": "degrees",
+      "tooltip": "Refine triangles below this minimum angle. This is a target; reaching the insertion budget may leave violations."
+    },
+    {
+      "id": "approximation",
+      "label": "Approximation",
+      "type": "number",
+      "default": 0.02,
+      "min": 0.0001,
+      "max": 0.2,
+      "step": 0.001,
+      "unit": "× original extent",
+      "tooltip": "Maximum distance between a facet circumcenter and its surface Delaunay ball center. This local measure is not a Hausdorff bound."
+    },
+    {
+      "id": "initialSamples",
+      "label": "Initial samples",
+      "type": "number",
+      "default": 64,
+      "min": 24,
+      "max": 256,
+      "step": 8,
+      "integer": true,
+      "advanced": true,
+      "tooltip": "Approximately spaced initial samples selected from area-weighted surface candidates. Every component receives at least twelve samples."
+    },
+    {
+      "id": "maxInsertions",
+      "label": "Insertion budget",
+      "type": "number",
+      "default": 80,
+      "min": 0,
+      "max": 600,
+      "step": 10,
+      "integer": true,
+      "tooltip": "Maximum number of additional samples. A closed result may be returned with unmet criteria when this budget is reached."
+    },
+    {
+      "id": "seed",
+      "label": "Sampling seed",
+      "type": "number",
+      "default": 42,
+      "min": 0,
+      "max": 65535,
+      "step": 1,
+      "integer": true,
+      "advanced": true,
+      "tooltip": "Repeatable initial sampling. Change the seed to study the influence of the initial sample distribution."
+    }
+  ],
+  "editable": [
+    {
+      "id": "facetPriority",
+      "label": "Refinement priority",
+      "path": "./editable/facet-priority.js",
+      "signature": "facetPriority(context)",
+      "help": "Return a finite nonnegative priority for a failing facet. Context provides radius/maxRadius, minAngle/targetAngle, error/maxError, quality, crossings and topologyIssue. Lengths use model units. Topology repairs take precedence."
+    }
+  ]
+}

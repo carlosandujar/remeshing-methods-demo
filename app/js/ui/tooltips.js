@@ -5,6 +5,7 @@ const controls={
   previous:'Go to the preceding remeshing step.',play:'Play or pause the sequence of remeshing steps.',next:'Go to the next remeshing step.',timeline:'Inspect a phase or iteration of the remeshing process.',export:'Download the displayed result as a polygonal OBJ.',
   function:'Choose a key algorithm function to inspect or edit.',restore:'Restore the selected function example; apply it to update the result.',apply:'Apply all edited functions and remesh from the original. Shortcut: Ctrl+Enter.',help:'Read the method stages, suggested experiments and geometric limitations.',
   'inspect-cell':'Inspect the signs, Hermite data, vertex position and QEF residual of an active cell.',
+  'inspect-facet':'Inspect the chosen triangle, its Voronoi dual, surface intersection, empty-ball radius and refinement measurements.',
   'source-counts':'Numbers of vertices (V), polygon edges (E) and faces (F).','result-counts':'Numbers of vertices (V), polygon edges (E) and faces (F).',
   'vertical-splitter':'Drag to resize the comparison. Use the arrow keys when focused; Home restores equal widths.','horizontal-splitter':'Drag to resize the code and quality panels. Use arrow keys when focused; Home restores the default height.'
 };

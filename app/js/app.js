@@ -26,7 +26,7 @@ const snapshot=()=>history.items[stateIndex];
 const sourcesEqual=(a,b)=>config.editable.every(f=>a[f.id]===b[f.id]);
 function readParameters(){return Object.fromEntries(config.parameters.map(p=>[p.id,p.type==='boolean'?$(p.id).checked:p.type==='select'?$(p.id).value:Number($(p.id).value)]));}
 function parameters(){return validateParameters(config,readParameters());}
-function inputProblem(){if(!report?.valid)return report?.errors[0]||'No mesh loaded.';if(config.requirements.includes('closed')&&report.boundaryEdges)return 'Dual contouring requires a closed surface. This model has open boundary edges; choose a closed model or close the OBJ first.';return '';}
+function inputProblem(){if(!report?.valid)return report?.errors[0]||'No mesh loaded.';if(config.requirements.includes('closed')&&report.boundaryEdges)return `${config.title} requires a closed surface. This model has open boundary edges; choose a closed model or close the OBJ first.`;if(config.requirements.includes('unprotected')&&(original?.constraints?.length||original?.corners?.length))return 'Restricted Delaunay does not support protected feature curves or corners.';return '';}
 function targetLength(){const step=snapshot()?.diagnostics?.grid?.step;if(step)return step;return displayedParameters?.targetRatio?displayedParameters.targetRatio*referenceBounds.extent:displayedParameters?.depth?(referenceBounds.extent*1.25/2**displayedParameters.depth):Number($('targetRatio')?.value||0.1)*referenceBounds.extent;}
 function setBusy(value){busy=value;$('run').disabled=value||loading||Boolean(inputProblem());$('apply').disabled=value||loading||Boolean(inputProblem());$('cancel').hidden=!value;$('restart').disabled=value||loading;$('play').disabled=value||loading||history.items.length<2;}
 function counts(data){const m=new Mesh(data);return `${data.positions.filter(Boolean).length.toLocaleString()} V  ·  ${m.edges.size.toLocaleString()} E  ·  ${data.faces.filter(Boolean).length.toLocaleString()} F`;}
@@ -50,7 +50,7 @@ async function init(){
   $('restart').addEventListener('click',()=>{stopPlaying();resetHistory();status('Result reset to the original.');});
   $('model').addEventListener('change',()=>loadModel());$('dense').addEventListener('change',()=>loadModel());
   $('algorithm').addEventListener('change',()=>activateDemo($('algorithm').value));
-  $('inspect-cell').addEventListener('click',showCellInspector);
+  $('inspect-cell').addEventListener('click',showCellInspector);$('inspect-facet').addEventListener('click',showFacetInspector);
   $('import').addEventListener('click',()=>$('file').click());$('file').addEventListener('change',importFile);
   for(const id of ['edges','features','vertices'])$(id).addEventListener('change',updateDisplay);
   $('color').addEventListener('change',updateColors);$('pick').addEventListener('change',()=>viewers.forEach(v=>v.pickMode=$('pick').value));
@@ -86,7 +86,7 @@ function activateDemo(id,initial=false){
   for(const key of ['alignment','confidence']){const old=$('color').querySelector(`option[value="${key}"]`);old?.remove();if(config.metrics.includes(key))$('color').add(new Option(key==='alignment'?'Field alignment':'Field confidence',key));}
   if(!$('color').value)$('color').value='solid';
   $('algorithm-overlays').replaceChildren();for(const option of config.overlays||[]){const label=document.createElement('label'),input=document.createElement('input');input.id=`overlay-${option.id}`;input.type='checkbox';input.checked=option.default;label.append(input,document.createTextNode(option.label));describe(label,option.tooltip||overlayHelp[option.id]);describe(input,option.tooltip||overlayHelp[option.id]);input.addEventListener('change',updateOverlays);$('algorithm-overlays').append(label);}
-  $('inspect-cell').hidden=id!=='dual-contouring';for(const key of ['edges','vertices','features'])$(key).checked=config.display[key];
+  $('inspect-cell').hidden=id!=='dual-contouring';$('inspect-facet').hidden=id!=='restricted-delaunay';for(const key of ['edges','vertices','features'])$(key).checked=config.display[key];
   if(!initial&&original){installModel(original,false);status(inputProblem(),Boolean(inputProblem()));}setBusy(false);
 }
 function updateDraft(){const dirty=!sourcesEqual(drafts,applied);text('draft-label',dirty?'Unapplied changes':'');$('draft-label').classList.toggle('dirty',dirty);}
@@ -143,7 +143,7 @@ async function execute(candidate=applied,applyCode=false){
     remember('runs',{algorithm:config.id,parameters:{...p},wallMs:performance.now()-started,workerMs:done.elapsed,validationMs,...done.delivery,historyBytes:history.bytes,states:history.items.length});
     // Original geometry is unchanged; only the recorded restriction overlays change.
     const sourceSelection=viewers[0].selection,sourceMesh=new Mesh(original);classifyConstraints(sourceMesh,p.featureAngle??45,p.protectFeatures??false);viewers[0].setMesh(sourceMesh.snapshot(),referenceBounds);select(0,sourceSelection);
-    showState(history.items.length-1);status(`Completed ${p.iterations?`${p.iterations} iterations`:'uniform extraction'} in ${format(done.elapsed/1000,2)} s. ${done.stats.quads!==undefined?`${done.stats.quads} quads${done.stats.activeCells?` · ${done.stats.activeCells} active cells`:''}`:`${done.stats.split} splits · ${done.stats.collapse} collapses · ${done.stats.flip} flips`}.`);
+    showState(history.items.length-1);if(config.id==='restricted-delaunay')status(`Completed ${done.stats.insertions} insertion${done.stats.insertions===1?'':'s'} in ${format(done.elapsed/1000,2)} s. ${done.stats.restrictedFaces} triangles · ${done.stats.stopReason}${done.stats.criteriaMet?'':` · ${done.stats.badFacets} facets still fail criteria`}.`);else status(`Completed ${p.iterations?`${p.iterations} iterations`:'uniform extraction'} in ${format(done.elapsed/1000,2)} s. ${done.stats.quads!==undefined?`${done.stats.quads} quads${done.stats.activeCells?` · ${done.stats.activeCells} active cells`:''}`:`${done.stats.split} splits · ${done.stats.collapse} collapses · ${done.stats.flip} flips`}.`);
     text('editor-feedback','');
   }catch(error){if(revision===runRevision&&model===modelRevision){status(`${error.message} Last completed result preserved.`,true);text('editor-feedback',error.message);updateDraft();}}
   finally{if(revision===runRevision)setBusy(false);}
@@ -155,7 +155,8 @@ function showState(index){
   $('timeline').max=history.items.length-1;$('timeline').value=index;$('previous').disabled=index===0;$('next').disabled=index===history.items.length-1;$('play').disabled=history.items.length<2||busy;
   text('history-label',`${index+1} / ${history.items.length} steps`);describe($('history-label'),history.evicted?'Intermediate steps may be omitted in longer sequences.':'Position in the sequence of remeshing steps.');
   $('result-selection').hidden=true;text('operations',s.stats.split!==undefined?`Operations through this state: ${s.stats.split} splits · ${s.stats.collapse} collapses · ${s.stats.flip} flips · ${s.stats.smooth||0} smoothing · ${s.stats.equalize||0} area equalizations · ${s.stats.rejected||0} rejected.`:'');
-  if(s.stats.activeCells!==undefined)text('operations',`Grid ${s.stats.resolution}³ · ${s.stats.activeCells} active cells · ${s.stats.hermiteSamples} Hermite samples · ${s.stats.rankDeficient||0} rank-deficient QEFs.`);
+  if(s.stats.insertions!==undefined)text('operations',`${s.stats.samples} samples · ${s.stats.tetrahedra} tetrahedra · ${s.stats.restrictedFaces} restricted facets · ${s.stats.badFacets} failing facets${s.stats.stopReason?' · '+s.stats.stopReason:''}.`);
+  else if(s.stats.activeCells!==undefined)text('operations',`Grid ${s.stats.resolution}³ · ${s.stats.activeCells} active cells · ${s.stats.hermiteSamples} Hermite samples · ${s.stats.rankDeficient||0} rank-deficient QEFs.`);
   else if(s.stats.align!==undefined)text('operations',`${s.stats.align} aligned updates · ${s.stats.quads} extracted quads · ${s.stats.postMerge} post merges · ${s.stats.postSmooth} regular-quad relocations · ${s.stats.chains} aggregated chains.`);
   $('export').disabled=Boolean(s.diagnostics?.referenceOnly);updateOverlays();
   requestAnalysis();
@@ -164,7 +165,7 @@ function updateOverlays(){if(!viewers.length||!history.items.length)return;const
 function requestAnalysis(){
   const request=++analysisRevision;analysisWorker?.terminate();analysisWorker=null;analysis=null;const s=snapshot(),cached=history.getAnalysis(s);
   if(cached){analysis=cached;renderAnalysis();return;}
-  if(s.diagnostics?.referenceOnly){analysisStatus('reference','Before extraction');$('metrics').replaceChildren();text('metric-note','Inspect cell signs, intersections and vertex placement. Quality is measured on the extracted surface.');viewers.forEach(v=>v.setColors());$('source-histogram').hidden=$('result-histogram').hidden=true;return;}
+  if(s.diagnostics?.referenceOnly){analysisStatus('reference',config.id==='restricted-delaunay'?'Assembling surface':'Before extraction');$('metrics').replaceChildren();text('metric-note',config.id==='restricted-delaunay'?'Inspect samples, restricted facets and dual intersections. Quality is measured when the restricted complex forms a closed surface.':'Inspect cell signs, intersections and vertex placement. Quality is measured on the extracted surface.');viewers.forEach(v=>v.setColors());$('source-histogram').hidden=$('result-histogram').hidden=true;return;}
   analysisStatus('computing','Measuring…');$('metrics').replaceChildren();text('metric-note','');viewers.forEach(v=>v.setColors());$('source-histogram').hidden=$('result-histogram').hidden=true;
   const started=performance.now(),worker=new Worker(new URL('./execution/analysis-worker.js',import.meta.url),{type:'module'});analysisWorker=worker;
   const dispose=()=>{worker.terminate();if(analysisWorker===worker)analysisWorker=null;};
@@ -237,6 +238,14 @@ function showDetails(){
   const state=snapshot(),values=displayedParameters;
   const table=values?'<table class="cell-table">'+config.parameters.map(p=>'<tr><td>'+escape(p.label)+'</td><td>'+escape(p.type==='select'?(p.options.find(o=>o.value===values[p.id])?.label||values[p.id]):p.type==='boolean'?(values[p.id]?'On':'Off'):format(values[p.id],6))+'</td></tr>').join('')+'</table>':'<p>Original surface.</p>';
   showDialog('Mesh details','<h3>'+escape(original.name)+'</h3><p>'+escape(counts(original))+'. '+report.components+' component(s), '+report.boundaryEdges+' boundary edges.</p><h3>Topology</h3><p>'+(report.errors.length?report.errors.slice(0,25).map(escape).join('<br>'):'No manifold, orientation or degeneracy issues detected.')+'</p>'+(report.warnings.length?'<p>'+report.warnings.slice(0,25).map(escape).join('<br>')+'</p>':'')+'<h3>'+escape(config.title)+' · '+escape(stageName(state.stage,config.id))+'</h3>'+table+'<h3>Applied functions</h3>'+config.editable.map(fn=>'<details><summary>'+escape(fn.label)+'</summary><pre>'+escape(applied[fn.id])+'</pre></details>').join('')+(original.name==='Human head'?'<p>Human head: MakeHuman HM08 derivative, CC0.</p>':''));
+}
+function showFacetInspector(){
+  const d=snapshot()?.diagnostics,f=d?.selected;
+  if(!f){showDialog('Restricted facet','<p>Run restricted Delaunay, then select a facet-choice or insertion step.</p>');return;}
+  const row=(key,value)=>'<tr><td>'+escape(key)+'</td><td>'+escape(value)+'</td></tr>',point=p=>p.map(v=>format(v,6)).join(', ');
+  showDialog('Restricted facet', '<table class="cell-table">'+[
+    ['Minimum angle',format(f.minAngle,2)+'°'],['Triangle quality',format(f.quality,4)],['Surface ball radius',format(f.radius,6)],['Circumcenter-to-surface-center distance',format(f.error,6)],['Surface intersections on dual',f.crossings],['Voronoi dual',f.dualKind==='ray'?'Hull ray (clipped to reference bounds)':'Segment (clipped to reference bounds)'],['Facet circumcenter',point(f.circumcenter)],['Surface ball center',point(f.center)],['Dual start',point(f.dual[0])],['Dual end',point(f.dual[1])],['Inserted sample',d.inserted?point(d.inserted):'Not inserted in this state']
+  ].map(([key,value])=>row(key,String(value))).join('')+'</table><p>The surface ball center is a dual–surface intersection. The facet circumcenter generally lies elsewhere.</p>');
 }
 function showCellInspector(){
   const diag=snapshot()?.diagnostics;

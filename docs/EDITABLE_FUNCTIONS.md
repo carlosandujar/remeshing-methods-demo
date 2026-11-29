@@ -44,3 +44,9 @@ Return a finite `[x,y,z]` inside `min`/`max`. Coordinates use original model uni
 The default returns `qefPoint` or `centroid` according to the placement selector. Invalid/out-of-cell results stop the calculation. A subsequent polygon-validity safeguard may damp implicated vertices toward their mass points; its count is reported and actual residuals/positions are shown in Inspect cell. This safeguard is distinct from regularization and operates only when the proposed connected quads fail triangulation.
 
 Each algorithm retains separate drafts, applied code and parameter values while switching within the page session. No browser persistence or external transmission is added.
+
+## facetPriority(context) — restricted Delaunay
+
+Return a finite nonnegative score for a facet that already fails refinement criteria. Larger values take priority. `radius` and `maxRadius` are the surface ball radius and configured upper bound; `error` and `maxError` are circumcenter-to-surface-center offset and its bound, all in model units. `minAngle` and `targetAngle` use degrees; `quality` is the triangle quality in [0,1]. `crossings` counts dual-surface intersections and `topologyIssue` flags facets implicated in a topology repair.
+
+Topology and multiple-crossing repairs take precedence. Zero scores still permit refinement and do not suppress criteria. The core chooses the actual dual-surface insertion point, checks separation, rebuilds Delaunay and validates the output. Callback contexts are frozen. Nonfinite or negative scores stop the calculation and preserve the preceding completed result.

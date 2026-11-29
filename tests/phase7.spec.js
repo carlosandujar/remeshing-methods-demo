@@ -5,7 +5,7 @@ test('student-facing header, tooltips and method guides omit implementation noti
   await ready(page);await expect(page.locator('.design-credit')).toHaveText('Designed by C. Andujar');await expect(page.locator('.brand svg')).toHaveCount(0);await expect(page.locator('.view-number')).toHaveCount(0);
   expect(await page.locator('body').innerText()).not.toMatch(/Cameras linked|Independent selection|Shared coordinates|cached|Browser-local/);
   await page.locator('#targetRatio').focus();await expect(page.getByRole('tooltip')).toContainText('Desired edge length');await page.keyboard.press('Escape');await expect(page.getByRole('tooltip')).toBeHidden();
-  for(const algorithm of ['isotropic','quad-dominant','dual-contouring']){
+  for(const algorithm of ['isotropic','quad-dominant','dual-contouring','restricted-delaunay']){
     await page.locator('#algorithm').selectOption(algorithm);await page.locator('#help').click();const guide=await page.locator('#dialog-body').innerText();expect(guide).not.toMatch(/Worker|sandbox|implementation|docs\/|MB|evict|cache/);await page.locator('#close-dialog').click();
   }
 });

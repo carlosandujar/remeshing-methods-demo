@@ -1,8 +1,9 @@
-export const demoIds=['isotropic','quad-dominant','dual-contouring'];
+export const demoIds=['isotropic','quad-dominant','dual-contouring','restricted-delaunay'];
 const contracts={
   isotropic:{parameters:['targetRatio','iterations','smoothing','areaWeighted','protectFeatures','featureAngle','splitRatio','collapseRatio','detailSteps'],functions:['targetLength','flipScore','smoothVertex']},
   'quad-dominant':{parameters:['targetRatio','iterations','alignmentStrength','protectFeatures','featureAngle','minQuadQuality','fieldSmoothing','aggregationAngle','postIterations'],functions:['targetLength','alignVertex','quadScore']},
-  'dual-contouring':{parameters:['depth','placement','regularization','gridRotation'],functions:['placeVertex']}
+  'dual-contouring':{parameters:['depth','placement','regularization','gridRotation'],functions:['placeVertex']},
+  'restricted-delaunay':{parameters:['targetRatio','minAngle','approximation','initialSamples','maxInsertions','seed'],functions:['facetPriority']}
 };
 export function validateConfig(config) {
   const contract=contracts[config.id];if(!contract||config.algorithm!==config.id)throw new Error('Unknown demo or algorithm.');
