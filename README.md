@@ -12,6 +12,10 @@ Students can experiment with these choices, inspect intermediate steps, and visu
 
 The app includes predefined meshes and supports importing OBJ files. Imported meshes and edited code stay in the browser (this demo has no backend). 
 
+[![Remeshing Lab compares tessellations, visualizes mesh quality, and explores remeshing algorithms.](demo.gif)](https://carlosandujar.github.io/remeshing-methods-demo/)
+
+[See live demo](https://carlosandujar.github.io/remeshing-methods-demo/)
+
 ## Using the app
 
 To run the app on your computer, use Node.js 20 or newer and run `npm start` from the project folder. Open [http://127.0.0.1:4174](http://127.0.0.1:4174/). You can also serve the `app/` folder with any static HTTP server. Opening `index.html` directly does not work. No package installation or build is needed to use the app.
