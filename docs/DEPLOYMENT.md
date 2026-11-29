@@ -16,6 +16,20 @@ Upload the **contents** of `dist/` to any static host. `index.html` belongs at t
 
 The `.nojekyll` file supports plain GitHub Pages distribution. Select the appropriate static publication method in your hosting service; packaging does not publish automatically.
 
+## GitHub Pages
+
+The repository includes [Deploy to GitHub Pages](../.github/workflows/pages.yml), following the companion Barycentric weights demo's workflow. It runs on pushes to `main` that change application assets, packaging, package metadata, license notices or the workflow itself. It can also be started manually from the Actions tab with `main` selected.
+
+1. In [repository settings](https://github.com/carlosandujar/remeshing-methods-demo/settings/pages), open **Pages** and set **Build and deployment > Source** to **GitHub Actions**.
+2. Commit and push the workflow and application files to `main`.
+3. Open **Actions > Deploy to GitHub Pages** and wait for the deployment to finish. For a manual deployment, choose **Run workflow** on `main`.
+
+After a successful deployment, the site is available at [Remeshing Lab](https://carlosandujar.github.io/remeshing-methods-demo/). The workflow exposes the actual deployment URL through the `github-pages` environment.
+
+The workflow uses Node.js 24 to run `npm run package:static`, uploads only `dist/`, and deploys it with the official GitHub Pages actions. Dependencies are already vendored, so it does not install npm packages or rebuild the Delaunay bundle. Source code, tests, local settings and temporary files are not copied into the site. `dist/` remains ignored by Git; the workflow creates it on the runner.
+
+Workflow permissions are limited to reading repository contents and the Pages/OIDC permissions required for deployment. No personal access token or custom secret is needed. Deployment runs share one concurrency group and allow an in-progress publication to finish.
+
 ## Preview the package
 
 PowerShell:
