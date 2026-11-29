@@ -1,0 +1,77 @@
+import * as THREE from 'three';
+import { OrbitControls } from '../../vendor/three/OrbitControls.js';
+import { Mesh } from '../core/mesh.js';
+import { triangulateMesh } from '../io/obj.js';
+export const mapColors={quality:['#cf624e','#e5bd69','#409f8a'],valence:['#91b8d3','#eff1e9','#d7785b'],length:['#91b8d3','#eff1e9','#d7785b'],area:['#91b8d3','#eff1e9','#d7785b'],distance:['#eff1e9','#e5bd69','#cf624e']};
+export function metricColor(value,range,mode) {
+  if(!Number.isFinite(value))return new THREE.Color('#b3b9b9');
+  const t=Math.max(0,Math.min(1,(value-range[0])/(range[1]-range[0]||1))),palette=mapColors[mode]||mapColors.quality;
+  return new THREE.Color(palette[t<0.5?0:1]).lerp(new THREE.Color(palette[t<0.5?1:2]),t<0.5?t*2:(t-0.5)*2);
+}
+export class MeshViewer {
+  constructor(container,onSelect,onCameraChange) {
+    this.container=container;this.onSelect=onSelect;this.onCameraChange=onCameraChange;this.mode='solid';this.pickMode='face';this.selection=null;
+    this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#f4f6f5');
+    this.camera=new THREE.PerspectiveCamera(38,1,0.005,1000);this.camera.up.set(0,0,1);
+    this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setClearColor('#f4f6f5');
+    this.renderer.domElement.tabIndex=0;this.renderer.domElement.setAttribute('aria-label','Interactive mesh: drag to rotate, right-drag to pan, scroll to zoom. Click to select.');container.prepend(this.renderer.domElement);
+    this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=false;this.controls.minDistance=0.02;this.controls.maxDistance=80;
+    this.controls.addEventListener('change',()=>{if(!this.syncing)this.onCameraChange(this);});
+    this.scene.add(new THREE.HemisphereLight(0xffffff,0x6d7e79,2.3));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(2,-3,5);this.scene.add(light);
+    this.group=new THREE.Group();this.scene.add(this.group);this.ray=new THREE.Raycaster();
+    this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(container);
+    let down=null;this.renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
+    this.renderer.domElement.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<4&&e.button===0)this.pick(e);down=null;});
+    this.reset();this.resize();
+  }
+  reset(){this.syncing=true;this.camera.position.set(2.5,-3.6,2.2);this.camera.zoom=1;this.controls.target.set(0,0,0);this.camera.updateProjectionMatrix();this.controls.update();this.syncing=false;this.onCameraChange?.(this);}
+  syncFrom(other){this.syncing=true;this.camera.position.copy(other.camera.position);this.camera.quaternion.copy(other.camera.quaternion);this.camera.up.copy(other.camera.up);this.camera.zoom=other.camera.zoom;this.controls.target.copy(other.controls.target);this.camera.updateProjectionMatrix();this.controls.update();this.syncing=false;}
+  resize(){const w=this.container.clientWidth,h=this.container.clientHeight;if(w&&h){this.renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();}}
+  clear(){for(const child of [...this.group.children]){child.geometry?.dispose();if(Array.isArray(child.material))child.material.forEach(m=>m.dispose());else child.material?.dispose();this.group.remove(child);}}
+  setMesh(data,referenceBounds){
+    this.clear();this.data=data;this.mesh=new Mesh(data);this.referenceBounds=referenceBounds;this.selection=null;
+    const {triangles,faceIds}=triangulateMesh(data);this.triangles=triangles;this.faceIds=faceIds;
+    const coords=[];for(const t of triangles)for(const id of t)coords.push(...this.displayPoint(data.positions[id]));
+    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(coords,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(coords.length),3));geometry.computeVertexNormals();
+    this.surface=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.85,metalness:0,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));this.group.add(this.surface);
+    const lines=[],features=[];
+    for(const e of this.mesh.edges.values()){const points=[...this.displayPoint(data.positions[e.a]),...this.displayPoint(data.positions[e.b])];lines.push(...points);if(this.mesh.constraints.has(e.key))features.push(...points);}
+    const line=(array,color,opacity)=>new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(array,3)),new THREE.LineBasicMaterial({color,transparent:true,opacity}));
+    this.edges=line(lines,'#365c58',0.62);this.features=line(features,'#bc6a34',0.95);this.group.add(this.edges,this.features);
+    this.points=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(data.positions.filter(Boolean).flatMap(p=>this.displayPoint(p)),3)),new THREE.PointsMaterial({color:'#315c54',size:3.5,sizeAttenuation:false}));this.group.add(this.points);
+    this.setDisplay(this.display||{edges:true,vertices:false,features:true});this.setColors();
+  }
+  displayPoint(p){return p.map((v,i)=>(v-this.referenceBounds.center[i])*this.referenceBounds.scale);}
+  setDisplay(options){this.display=options;if(!this.edges)return;this.edges.visible=options.edges;this.points.visible=options.vertices;this.features.visible=options.features;}
+  setColors(values=null,range=[0,1],mode='solid'){
+    if(!this.surface)return;this.mode=mode;const colors=this.surface.geometry.attributes.color;
+    this.faceIds.forEach((fid,i)=>{const c=values?metricColor(values[fid],range,mode):new THREE.Color('#b8d8cc');for(let j=0;j<3;j++)colors.setXYZ(i*3+j,c.r,c.g,c.b);});colors.needsUpdate=true;
+  }
+  setSelection(selection){
+    this.selection=selection;
+    if(this.selectionObject){this.selectionObject.geometry.dispose();this.selectionObject.material.dispose();this.group.remove(this.selectionObject);this.selectionObject=null;}
+    if(!selection)return;
+    const {type,id}=selection;let object;
+    if(type==='vertex')object=new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...this.displayPoint(this.data.positions[id]))]),new THREE.PointsMaterial({color:'#e77639',size:11,sizeAttenuation:false,depthTest:false}));
+    else {
+      const ids=type==='face'?this.data.faces[id]:id.split(':').map(Number),points=[];
+      for(let i=0;i<(type==='face'?ids.length:1);i++)for(const v of [ids[i],ids[(i+1)%ids.length]])points.push(new THREE.Vector3(...this.displayPoint(this.data.positions[v])));
+      object=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:'#dd742e',depthTest:false}));
+    }
+    object.renderOrder=10;this.selectionObject=object;this.group.add(object);
+  }
+  pick(event){
+    if(!this.surface)return;const rect=this.renderer.domElement.getBoundingClientRect(),mouse=new THREE.Vector2((event.clientX-rect.left)/rect.width*2-1,-(event.clientY-rect.top)/rect.height*2+1);
+    this.ray.setFromCamera(mouse,this.camera);const hit=this.ray.intersectObject(this.surface)[0];if(!hit){this.onSelect(null);return;}
+    const fid=this.faceIds[hit.faceIndex],face=this.data.faces[fid];let selection={type:'face',id:fid};
+    const screen=id=>{const p=new THREE.Vector3(...this.displayPoint(this.data.positions[id])).project(this.camera);return [(p.x+1)*rect.width/2+rect.left,(1-p.y)*rect.height/2+rect.top];};
+    if(this.pickMode==='vertex') {
+      let best=Infinity,id=null;for(const v of face){const p=screen(v),d=Math.hypot(p[0]-event.clientX,p[1]-event.clientY);if(d<best){best=d;id=v;}}selection=best<=16?{type:'vertex',id}:null;
+    }else if(this.pickMode==='edge') {
+      let best=Infinity,id=null;for(let i=0;i<face.length;i++){const a=screen(face[i]),b=screen(face[(i+1)%face.length]),dx=b[0]-a[0],dy=b[1]-a[1],t=Math.max(0,Math.min(1,((event.clientX-a[0])*dx+(event.clientY-a[1])*dy)/(dx*dx+dy*dy||1))),d=Math.hypot(event.clientX-a[0]-t*dx,event.clientY-a[1]-t*dy);if(d<best){best=d;const x=face[i],y=face[(i+1)%face.length];id=x<y?`${x}:${y}`:`${y}:${x}`;}}selection=best<=12?{type:'edge',id}:null;
+    }
+    this.onSelect(selection);
+  }
+  render(){this.renderer.render(this.scene,this.camera);}
+  dispose(){this.clear();this.controls.dispose();this.resizeObserver.disconnect();this.renderer.dispose();this.renderer.domElement.remove();}
+}

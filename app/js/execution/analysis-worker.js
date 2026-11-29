@@ -1,0 +1,2 @@
+import { analyze, fidelity, featureAlignment } from '../metrics/quality.js';
+self.onmessage=({data})=>{try{self.postMessage({request:data.request,source:analyze(data.original,data.target),result:analyze(data.mesh,data.target),fidelity:fidelity(data.original,data.mesh),features:{source:featureAlignment(data.original,data.original),result:featureAlignment(data.original,data.mesh)}});}catch(error){self.postMessage({request:data.request,error:error.message});}};

@@ -1,0 +1,29 @@
+{
+  "id": "isotropic",
+  "title": "Isotropic remeshing",
+  "subtitle": "Botsch & Kobbelt · 2004",
+  "reference": "https://cg.cs.tu-dortmund.de/publications/2004-remeshing.pdf",
+  "algorithm": "isotropic",
+  "initialModel": "patch",
+  "models": ["patch", "sphere", "torus", "cylinder", "box", "head"],
+  "requirements": ["oriented", "manifold", "nondegenerate"],
+  "stages": ["initial", "triangulate", "split", "collapse", "flip", "smooth", "equalize"],
+  "metrics": ["quality", "valence", "length", "area", "distance"],
+  "display": {"edges": true, "vertices": false, "features": true},
+  "parameters": [
+    {"id":"targetRatio","label":"Target edge length","type":"number","default":0.09,"min":0.015,"max":0.5,"step":0.005,"unit":"× original extent"},
+    {"id":"iterations","label":"Iterations","type":"number","default":3,"min":1,"max":15,"step":1},
+    {"id":"smoothing","label":"Smoothing strength","type":"number","default":0.5,"min":0,"max":1,"step":0.05},
+    {"id":"areaWeighted","label":"Area equalization","type":"boolean","default":true},
+    {"id":"protectFeatures","label":"Protect sharp features","type":"boolean","default":true},
+    {"id":"featureAngle","label":"Feature angle","type":"number","default":45,"min":10,"max":150,"step":5,"unit":"degrees"},
+    {"id":"splitRatio","label":"Split above","type":"number","default":1.3333333333333333,"min":1.1,"max":2,"step":0.05,"advanced":true},
+    {"id":"collapseRatio","label":"Collapse below","type":"number","default":0.8,"min":0.1,"max":0.95,"step":0.05,"advanced":true},
+    {"id":"detailSteps","label":"Record individual operations (small meshes)","type":"boolean","default":false,"advanced":true}
+  ],
+  "editable": [
+    {"id":"targetLength","label":"Target length","path":"./editable/target-length.js","signature":"targetLength(context)","help":"Return a positive length in model units. context contains baseLength, midpoint and current edgeLength. Called in a batch within each phase."},
+    {"id":"flipScore","label":"Flip criterion","path":"./editable/flip-score.js","signature":"flipScore(context)","help":"Return a finite score: positive accepts a valid flip. before and after are four vertex valences; ideal contains boundary-aware target valences."},
+    {"id":"smoothVertex","label":"Tangential smoothing","path":"./editable/smooth-vertex.js","signature":"smoothVertex(context)","help":"Return [x,y,z] in model units. center, centroid, normal, strength and areaWeighted describe this update. The core projects to the original surface or protected curve and rejects local foldovers."}
+  ]
+}

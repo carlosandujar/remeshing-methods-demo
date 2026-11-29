@@ -1,0 +1,56 @@
+# Technical details
+
+## Architecture
+
+Buildless ES modules under `app/`. The JSON demo descriptor owns labels, defaults, bounds, stage names and editable-function references. `execution/config.js` validates known algorithm and parameter identifiers; the descriptor does not execute code.
+
+`Mesh` maintains vertex/face incidence, polygon edges and half-edges with next, previous and twin links. Split, collapse, flip and vertex relocation update the local patch rather than rebuilding whole-mesh adjacency. Null slots preserve surviving vertex/face IDs; new elements receive appended IDs. IDs do not establish correspondence between views or runs. OBJ export compacts indices.
+
+The original mesh is deeply frozen. Result meshes are independent. Polygon triangulation is auxiliary, with a mapping from each render triangle back to its polygon. Edge, face and valence counts always use polygon connectivity. The isotropic working mesh is explicitly triangulated; those diagonals are then real edges of the working triangulation.
+
+OBJ supports positive/negative position indices, slash references, comments and continuations. Normals, UVs and materials are ignored; coincident positions are not implicitly welded. Simple concave polygons use dominant-plane ear clipping. Nonplanarity is reported. Syntactically invalid input preserves the previous mesh. Topologically invalid but renderable input remains inspectable with remeshing disabled.
+
+## Remeshing and constraints
+
+The method runs split, collapse, valence-improving flip, tangential smoothing and optional area-weighted equalization. The defaults split above 4/3 and collapse below 4/5 of the sizing function. Collapse rejects prospective edges beyond the upper threshold to reduce split/collapse cycling. Flips reduce squared valence error (6 interior, 4 boundary); constrained edges cannot flip.
+
+Reference curves are classified on the original polygonal surface, avoiding artificial feature labels on triangulation diagonals. Boundary edges are always restricted. Feature edges use the angle between adjacent polygon normals and can be disabled independently. Curve ends, junctions and sufficiently sharp turns are fixed corners. Split propagates curve labels. Collapse enforces link/incidence conditions, rejects incompatible constraint merges and retains constrained endpoints. Relocation projects curve vertices to the original polyline and ordinary vertices to a triangle AABB index of the original surface. Proposals are Jacobi-style; acceptance is sequential with local area and orientation checks.
+
+These are deliberate extensions to the article's treatment of a smooth base surface. The area-weighted pass uses mixed Voronoi vertex areas: circumcentric contributions for acute triangles and a half/quarter split for obtuse triangles. No curvature estimator or adaptive sizing preset is included; a custom target-length function may define spatial sizes.
+
+Local rejection protects orientation and nondegeneracy, not global intersection freedom. Feature angles and turn thresholds are geometric heuristics. The method can reject many collapses around tightly constrained curves. Original connected components and curved boundaries are supported; no disk-topology requirement is imposed.
+
+## Isolation, cancellation and history
+
+The UI fetches a fixed list of local source modules and constructs a classic Worker source in memory. A sandboxed opaque-origin iframe launches the disposable blob Worker under a CSP that blocks network access (`connect-src 'none'`, `default-src 'none'`). The editable functions execute only there, never in the UI or metrics Worker. There is no build dependency or worker-side module download.
+
+Callback contexts are deeply frozen; numeric return values are checked. The UI validates every returned mesh independently before accepting a completed run. Compilation errors, callback errors, budgets and cancellation preserve the preceding completed history. Revision IDs suppress results from replaced models/runs. Termination stops infinite loops. The calculation limit is 60 seconds. The isolated evaluator is for local experiments; arbitrary user code can intentionally forge its own results, and the geometry validator is not a formal security proof.
+
+Histories contain exact geometry, faces, constraints, stage, iteration, operation totals, execution revision and elapsed time. At most 80 states and approximately 24 MB of serialized geometry are retained; the initial and latest state are always preserved, even if either alone exceeds the budget. Old intermediate states are evicted and counted. Playback never interpolates or recomputes code, so nondeterministic callbacks replay their stored geometry exactly. Individual-operation recording is limited to inputs with at most 250 starting triangles. Finer detail can evict earlier phase snapshots.
+
+Memory accounting covers stored serialized snapshots, not total JS/GPU overhead or cached metric arrays. Geometry guards: 35,000 allocated vertex slots, 150,000 face slots, 12 split passes, and bounded callback displacement/sizing. OBJ input is limited to 12 MB, 30,000 vertices and 60,000 faces. These are protective limits, not promises of interactive performance for every input.
+
+## Metrics
+
+Metrics run in a separate trusted module Worker and are cached per snapshot. Switching cameras or display modes never runs remeshing again. Changing the snapshot cancels stale analysis.
+
+- Triangle quality: `4 sqrt(3) A / (a²+b²+c²)`, 1 for an equilateral triangle. Minimum corner angle in degrees.
+- Quad angles use unsigned 3D angles between adjacent sides. Side ratio is longest/shortest side. Relative warpage is the maximum distance to the centroid plane with Newell normal, divided by longest side. Concavity uses signed successive turns relative to that normal. Degenerate or concave quads receive display quality 0; otherwise display quality is `(1 - maximum angle error / 90) / sideRatio / (1 + 4 * warpage)`, clamped below at 0. This is a teaching score, not the triangle measure or a FEM Jacobian metric.
+- Face area is the sum of auxiliary triangle areas. Vertex area is distributed equally among the vertices of each polygon. For a triangulation this is barycentric area.
+- Means are arithmetic over finite measurable elements. Variation uses population standard deviation divided by mean (CV). No area weighting is applied to face means.
+- Vertex valence counts polygon edges. Interior, boundary and constrained-feature populations are separate. Pure triangle/quad meshes have interior references of 6/4; mixed polygons have no single regularity target. The valence surface map displays the mean degree of a face's vertices; select a vertex for its actual degree.
+- Length error is `abs(length / uniformTarget - 1)`. This baseline follows the UI's uniform target; it does not reevaluate custom sizing code for metrics.
+- Fidelity uses up to 800 deterministic samples in each direction, from a sequence of triangle centroids and vertices. Surface distance uses closest points on the other mesh's triangulated surface. Normal errors compare sampled triangle normals with closest-triangle normals; edge ties and faceted input affect them. Each face also gets a centroid-distance display value, independently of the bounded summary sample set. These are estimates, not exact Hausdorff bounds, topology guarantees or global intersection tests.
+- Shared map ranges: quality 0–1, mean valence 2–10, length 0–2× uniform target, area 0–target², distance 0–2% of original extent. Values outside a range saturate; end histogram bins include them. N-gon quality has no defined score and appears gray. Distances/lengths use model units; areas use squared units.
+- Curvature-field alignment is not defined in the isotropic demo. It will accompany the later quad-dominant algorithm.
+- Curve alignment compares constrained-edge directions with the nearest original segment on the same reference curve (unsigned, 0–90 degrees). Protected-curve drift measures endpoint distances to that curve. These include both boundaries and protected sharp features. This is distinct from alignment to principal curvature directions.
+
+The input validator flags duplicate faces, nonmanifold edges/vertex fans, inconsistent winding and degeneracy. It does not test all triangle-triangle intersections. Relative area tolerances scale with original bounding-box extent; floating-point checks are not exact predicates.
+
+## Verification
+
+`npm test` runs geometry, topology, constraints, algorithm and metric regressions with Node's test runner. `npm run check` parses first-party JS and validates the demo descriptor. `npm run test:browser` runs browser regressions with Playwright after `npm ci`.
+
+Browser configuration uses an installed Google Chrome when available. Set `BROWSER_EXECUTABLE` to an alternative Chromium executable, or install Playwright Chromium with `npx playwright install chromium`. Only development verification needs Playwright; serving `app/` does not.
+
+See `docs/VALIDATION.md` for measured results and browser checks from this implementation.

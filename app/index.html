@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="A geometry processing laboratory: inspect, remesh and compare polygonal surfaces.">
+  <title>Remeshing Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%232c7967' d='M16 1 30 9v14L16 31 2 23V9z'/%3E%3Cpath stroke='white' fill='none' d='m2 9 14 8 14-8M16 17v14M16 1v16M2 23l14-6 14 6'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./vendor/codemirror/codemirror.css"><link rel="stylesheet" href="./styles.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
+  <script src="./vendor/codemirror/codemirror.js" defer></script><script src="./vendor/codemirror/javascript.js" defer></script>
+  <script src="./js/app.js" type="module"></script>
+</head>
+<body>
+  <header class="app-header"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="m16 2 13 7v14l-13 7-13-7V9Z M3 9l13 8 13-8 M16 2v15 13 M3 23l13-6 13 6"/></svg><h1>Remeshing <span>Lab</span></h1><span class="course-label">GEOMETRY PROCESSING</span></div><div class="header-actions"><span class="local-badge"><i></i> Browser-local</span><button id="help">Guide</button></div></header>
+  <main>
+    <section class="toolbar" aria-label="Model and display controls">
+      <div class="control-group model-controls"><label>Model <select id="model" aria-label="Model"></select></label><label class="dense-toggle"><input id="dense" type="checkbox"> Dense</label><button id="import">Import OBJ</button><input id="file" type="file" accept=".obj,text/plain" hidden><button id="details" class="quiet">Mesh details</button></div>
+      <div class="control-group display-controls"><label>Color by <select id="color"><option value="solid">Surface</option><option value="quality">Face quality</option><option value="valence">Vertex valence</option><option value="length">Edge length</option><option value="area">Face area</option><option value="distance">Surface distance</option></select></label><label><input id="edges" type="checkbox" checked> Edges</label><label><input id="features" type="checkbox" checked> Features</label><label><input id="vertices" type="checkbox"> Vertices</label><label>Pick <select id="pick"><option value="face">Face</option><option value="edge">Edge</option><option value="vertex">Vertex</option></select></label><button id="reset-camera" title="Reset both synchronized cameras">Reset view</button></div>
+    </section>
+    <section class="method-bar" aria-label="Algorithm parameters">
+      <div class="method-heading"><span class="eyebrow">ALGORITHM</span><select id="algorithm" aria-label="Algorithm"><option value="isotropic">Isotropic remeshing</option></select><a id="paper" target="_blank" rel="noopener">Botsch &amp; Kobbelt ↗</a></div>
+      <div id="parameters" class="parameters"></div>
+      <details class="advanced"><summary>Advanced</summary><div id="advanced-parameters"></div></details>
+      <div class="run-actions"><button id="run" class="primary">Run remeshing <span>→</span></button><button id="cancel" hidden>Cancel</button><button id="restart" title="Return result to the original mesh">Reset</button></div>
+    </section>
+    <div id="status" role="status" class="status" hidden></div>
+    <section id="viewers" class="viewers" aria-label="Synchronized mesh comparison">
+      <article class="view-panel"><header class="view-header"><div><span class="view-number">01</span><h2>Original mesh</h2><span id="source-name" class="mesh-name"></span></div><span id="source-counts" class="counts"></span></header><div id="source-view" class="viewport"><div class="view-hint"><span class="sync-icon">↔</span> Cameras linked</div><div id="source-selection" class="selection-info" hidden></div><div id="source-histogram" class="histogram" hidden></div><span class="gestures">Drag to orbit · Right-drag to pan · Scroll to zoom</span></div></article>
+      <div id="vertical-splitter" class="splitter vertical" role="separator" tabindex="0" aria-label="Resize comparison" aria-orientation="vertical" aria-valuemin="25" aria-valuemax="75" aria-valuenow="50"></div>
+      <article class="view-panel"><header class="view-header"><div><span class="view-number result">02</span><h2>Remeshed result</h2><span id="result-stage" class="mesh-name">Original · not remeshed</span></div><span id="result-counts" class="counts"></span></header><div id="result-view" class="viewport"><div class="view-hint"><span id="result-validity">Original geometry</span></div><div id="result-selection" class="selection-info" hidden></div><div id="result-histogram" class="histogram" hidden></div><span class="gestures">Independent selection · Shared coordinates</span></div></article>
+    </section>
+    <section class="timeline" aria-label="Remeshing evolution"><div class="transport"><button id="previous" title="Previous state" aria-label="Previous state">◀</button><button id="play" title="Play stored states" aria-label="Play stored states">▶</button><button id="next" title="Next state" aria-label="Next state">▶|</button></div><input id="timeline" type="range" min="0" max="0" value="0" aria-label="Evolution state"><span id="state-label">Original</span><span id="history-label" class="secondary">Run to record the evolution</span><button id="export" class="quiet">Export OBJ ↓</button></section>
+    <div id="horizontal-splitter" class="splitter horizontal" role="separator" tabindex="0" aria-label="Resize inspector" aria-orientation="horizontal" aria-valuemin="170" aria-valuemax="600" aria-valuenow="270"></div>
+    <section class="inspector">
+      <article class="editor-panel"><header class="inspector-header"><div><span class="eyebrow">EXPERIMENT</span><h2>Key functions</h2></div><select id="function" aria-label="Editable function"></select><span id="draft-label" class="draft-label">Applied defaults</span><button id="restore">Restore</button><button id="apply" class="primary" title="Apply code and run (Ctrl+Enter)">Apply &amp; run</button></header><div id="function-help" class="function-help"></div><textarea id="code" spellcheck="false" aria-label="JavaScript function editor"></textarea><div class="editor-foot"><span id="editor-feedback">Edit a function, then apply to run from the original.</span><span>JavaScript · Ctrl+Enter</span></div></article>
+      <article class="metrics-panel"><header class="inspector-header"><div><span class="eyebrow">COMPARE</span><h2>Mesh quality</h2></div><span id="analysis-state" class="secondary">Calculating…</span></header><div class="metrics-scroll"><table class="metrics-table"><thead><tr><th>Measurement</th><th>Original</th><th>Result</th></tr></thead><tbody id="metrics"></tbody></table><p id="metric-note" class="metric-note">Arithmetic face means · distances are sampled estimates.</p><p id="operations" class="metric-note"></p></div></article>
+    </section>
+  </main>
+  <dialog id="dialog"><header><h2 id="dialog-title"></h2><button id="close-dialog">Close</button></header><div id="dialog-body"></div></dialog>
+  <noscript>This application needs JavaScript and WebGL.</noscript>
+</body>
+</html>

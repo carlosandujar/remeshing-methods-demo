@@ -1,0 +1,45 @@
+# Maintain this file as dependencies, tooling, and generated artifacts are added.
+# Keep source code, demo configs, example meshes and credits, lockfiles, and
+# runtime assets required by the static application under version control.
+
+# Installed dependencies and package-manager caches
+node_modules/
+.npm/
+.pnpm-store/
+
+# Generated builds and deployment staging
+dist/
+build/
+_site/
+
+# Test reports, coverage, and browser automation artifacts
+coverage/
+.nyc_output/
+playwright-report/
+test-results/
+.playwright/
+
+# Temporary geometry, reference downloads, benchmarks, and visual captures
+tmp/
+temp/
+.cache/
+.model-sources/
+.demo-frames/
+artifacts/
+
+# Local runtime files and secrets; allow a documented environment template
+*.log
+*.pid
+.env
+.env.*
+!.env.example
+
+# Operating-system files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Editor recovery files
+*.swp
+*.swo
+*~
