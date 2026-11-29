@@ -1,5 +1,6 @@
 import { bounds, edgeKey, polygonNormal, norm, dot, unit, distance } from './math.js';
 import { triangulateMesh } from '../io/obj.js';
+import { triangulatePolygon } from './triangulate.js';
 
 /** Mutable half-edge connectivity. Null slots preserve surviving element IDs. */
 export class Mesh {
@@ -55,15 +56,16 @@ export class Mesh {
     const getPosition=id=>moves.get(id)||this.positions[id];
     for(const [id,p] of moves)if(!Array.isArray(p)||p.length!==3||!p.every(Number.isFinite)||id<0)return false;
     for(let j=0;j<newFaces.length;j++) {
-      const f=newFaces[j];if(f.length!==3||new Set(f).size!==3||f.some(id=>!getPosition(id)))return false;
+      const f=newFaces[j];if(f.length<3||new Set(f).size!==f.length||f.some(id=>!getPosition(id)))return false;
       const n=polygonNormal(f,new Proxy(this.positions,{get:(target,key)=>moves.get(Number(key))||target[key]}));
       if(norm(n)<=this.epsilon)return false;
+      if(f.length>3){try{triangulatePolygon(f,new Proxy(this.positions,{get:(target,key)=>moves.get(Number(key))||target[key]}));}catch{return false;}}
       if(referenceNormals[j]&&dot(unit(n),unit(referenceNormals[j]))<=0.05)return false;
       const signature=f.slice().sort((a,b)=>a-b).join(':');
       if(seen.has(signature)||[...(this.faceKeys.get(signature)||[])].some(id=>!removed.has(id)))return false;
       seen.add(signature);
-      for(let i=0;i<3;i++) {
-        const a=f[i],b=f[(i+1)%3],k=edgeKey(a,b);
+      for(let i=0;i<f.length;i++) {
+        const a=f[i],b=f[(i+1)%f.length],k=edgeKey(a,b);
         if(!incidence.has(k))incidence.set(k,[...(this.edges.get(k)?.halfedges||[])].map(id=>this.halfedges.get(id)).filter(h=>!removed.has(h.face)).map(h=>[h.from,h.to]));
         incidence.get(k).push([a,b]);
       }

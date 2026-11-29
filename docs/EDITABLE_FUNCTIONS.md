@@ -28,3 +28,19 @@ Return a proposed `[x,y,z]` position in model units. Context fields:
 - `vertexId`: current vertex identifier.
 
 The default removes the normal component of the centroid displacement. The core subsequently projects to the original surface or restricted polyline. Fixed corners are not passed to this callback. Locally inverted or degenerate relocation proposals are rejected. A displacement exceeding twice the original extent stops the calculation with an error.
+
+## alignVertex(context) — quad-dominant
+
+Return `[dx,dy]`, a displacement in the local cross frame in model units. `candidates` contains up to four `[x,y]` neighbors in +X,+Y,-X,-Y order; missing candidates are null. Coordinates use midpoint-frame curl compensation. `alpha`, `beta`, `damping` and `vertexId` are provided. The default computes the collinearity, snapping and distribution forces from section 4.3 of Lai–Kobbelt–Hu. The core subsequently aggregates transverse chain motion, projects to the reference surface/curves and rejects invalid local motion. A displacement exceeding the original extent is rejected.
+
+## quadScore(context) — quad-dominant
+
+Return a finite positive score to accept a valid convex candidate. `quality` is the quad display score, `minQuality` is the configured baseline, `diagonalError` and `sideError` are cross-field angles in degrees, `angleError` is maximum deviation from 90 degrees, and `postprocess` distinguishes the final quality-based merge. Topological, convexity and warpage checks cannot be bypassed with a high score. Nonpositive scores retain the triangles.
+
+## placeVertex(context) — dual contouring
+
+Return a finite `[x,y,z]` inside `min`/`max`. Coordinates use original model units in the grid frame, which can be rotated relative to the model; they are not normalized to [0,1]. `samples` contains the cell's geometric Hermite `{point,normal}` pairs, `centroid` is their mass point, `qefPoint` is the built-in constrained minimizer, and `rank`, `regularization`, `strategy` are also provided.
+
+The default returns `qefPoint` or `centroid` according to the placement selector. Invalid/out-of-cell results stop the calculation. A subsequent polygon-validity safeguard may damp implicated vertices toward their mass points; its count is reported and actual residuals/positions are shown in Inspect cell. This safeguard is distinct from regularization and operates only when the proposed connected quads fail triangulation.
+
+Each algorithm retains separate drafts, applied code and parameter values while switching within the page session. No browser persistence or external transmission is added.

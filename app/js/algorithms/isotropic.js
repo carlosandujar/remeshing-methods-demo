@@ -4,9 +4,9 @@ import { classifyConstraints, projectRestricted, projectCurve } from '../core/co
 import { bounds, distance, midpoint, polygonNormal, unit, norm, add, mul, mixedTriangleAreas } from '../core/math.js';
 
 function freeze(value) {if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value;}
-export function compileFunctions(sources) {
+export function compileFunctions(sources,names=['targetLength','flipScore','smoothVertex']) {
   const functions={};
-  for(const name of ['targetLength','flipScore','smoothVertex']) {
+  for(const name of names) {
     const source=sources[name];if(typeof source!=='string'||source.length>30000)throw new Error(`Invalid source for ${name}.`);
     try {const fn=new Function(`"use strict";\n${source}\nreturn typeof ${name} === 'function' ? ${name} : null;`)();if(!fn)throw new Error(`Define ${name}(context).`);functions[name]=context=>fn(freeze(context));}
     catch(error){throw new Error(`${name}: ${error.message}`);}

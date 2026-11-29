@@ -1,0 +1,27 @@
+{
+  "id":"quad-dominant", "algorithm":"quad-dominant", "title":"Quad-dominant remeshing", "subtitle":"Lai–Kobbelt–Hu · 2008",
+  "reference":"https://www.graphics.rwth-aachen.de/media/papers/spm08_011.pdf",
+  "description":"Incremental alignment forces and local connectivity updates, followed by real quad extraction. Teaching variant with uniform initialization, tangent-plane coordinates and chain-average aggregation; conforming output retains triangles instead of creating T-junctions.",
+  "initialModel":"cylinder", "models":["patch","sphere","torus","cylinder","box","head"],
+  "requirements":["oriented","manifold","nondegenerate"],
+  "stages":["initial","field","prepare","align","connectivity","extract","postprocess"],
+  "metrics":["quality","valence","length","area","distance","alignment","confidence"],
+  "display":{"edges":true,"vertices":false,"features":true},
+  "overlays":[{"id":"directions","label":"Directions","default":true},{"id":"candidates","label":"Diagonals","default":false}],
+  "parameters":[
+    {"id":"targetRatio","label":"Target edge length","type":"number","default":0.12,"min":0.03,"max":0.4,"step":0.01,"unit":"× original extent"},
+    {"id":"iterations","label":"Alignment iterations","type":"number","default":8,"min":1,"max":40,"step":1,"integer":true},
+    {"id":"alignmentStrength","label":"Alignment strength","type":"number","default":0.5,"min":0,"max":0.8,"step":0.05},
+    {"id":"protectFeatures","label":"Protect sharp features","type":"boolean","default":true},
+    {"id":"featureAngle","label":"Feature angle","type":"number","default":45,"min":10,"max":150,"step":5,"unit":"degrees"},
+    {"id":"minQuadQuality","label":"Minimum quad quality","type":"number","default":0.25,"min":0.05,"max":0.95,"step":0.05,"advanced":true},
+    {"id":"fieldSmoothing","label":"Field smoothing steps","type":"number","default":8,"min":0,"max":30,"step":1,"integer":true,"advanced":true},
+    {"id":"aggregationAngle","label":"Aggregate below","type":"number","default":8,"min":1,"max":20,"step":1,"unit":"degrees","advanced":true},
+    {"id":"postIterations","label":"Quad relaxation steps","type":"number","default":2,"min":0,"max":10,"step":1,"integer":true,"advanced":true}
+  ],
+  "editable":[
+    {"id":"targetLength","label":"Target length","path":"./editable/target-length.js","signature":"targetLength(context)","help":"Return a positive model-space edge length. context contains baseLength, midpoint and edgeLength."},
+    {"id":"alignVertex","label":"Alignment forces","path":"./editable/align-vertex.js","signature":"alignVertex(context)","help":"Return [dx,dy] in the local cross frame. candidates are +X,+Y,-X,-Y (or null). alpha, beta and damping control collinearity, snapping and distribution forces."},
+    {"id":"quadScore","label":"Quad acceptance","path":"./editable/quad-score.js","signature":"quadScore(context)","help":"Return a finite positive score to accept a convex valid quad candidate. quality, minQuality, diagonalError, sideError and postprocess describe the candidate; angles are degrees."}
+  ]
+}

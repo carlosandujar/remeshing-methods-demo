@@ -1,6 +1,6 @@
 # Plan de implementación: Remeshing Lab
 
-Estado: entregas 1–4 implementadas. Entregas 5–7 pendientes. La aplicación estática se sirve desde `app/`; las comprobaciones y limitaciones se registran en `docs/VALIDATION.md` y `docs/TECHNICAL.md`.
+Estado: entregas 1–6 implementadas. La entrega 7 de validación conjunta ampliada queda pendiente. La aplicación estática se sirve desde `app/`; las comprobaciones y simplificaciones de las nuevas demos se registran en `docs/VALIDATION_5_6.md` y `docs/ALGORITHMS_5_6.md`.
 
 ## Registro de avance
 
@@ -8,8 +8,8 @@ Estado: entregas 1–4 implementadas. Entregas 5–7 pendientes. La aplicación 
 - [x] Entrega 2: restricciones de referencia, reproyección, Worker aislado, editor de funciones, cancelación e historial exacto acotado.
 - [x] Entrega 3: isotrópico con split, collapse, flip, suavizado tangencial e igualación con áreas mixtas de Voronoi.
 - [x] Entrega 4: métricas de caras, valencias, densidad, quads, alineación con curvas protegidas y fidelidad muestreada; mapas e histogramas compartidos.
-- [ ] Entrega 5: Lai–Kobbelt–Hu quad-dominant.
-- [ ] Entrega 6: dual contouring uniforme.
+- [x] Entrega 5: variante docente de Lai–Kobbelt–Hu con fuerzas incrementales, campo 4-simétrico, agregación de cadenas, extracción de quads y mejora posterior. Salida conforme con triángulos residuales; simplificaciones explícitas en `docs/ALGORITHMS_5_6.md`.
+- [x] Entrega 6: dual contouring uniforme con octree activo, signos, Hermite, QEF restringido, inspector de celdas y validación de cierre/orientación.
 - [ ] Entrega 7: integración de las tres demos y validación final conjunta.
 
 Decisiones de implementación para las entregas 1–4:
@@ -18,7 +18,7 @@ Decisiones de implementación para las entregas 1–4:
 - Historial de estados exactos con descarte de intermedios al exceder aproximadamente 24 MB o 80 estados. No se recomputa código personalizado durante reproducción.
 - Operaciones individuales disponibles para entradas de hasta 250 triángulos iniciales. Las demás registran fases.
 - Polígonos originales preservados; el isotrópico muestra explícitamente su triangulación de trabajo.
-- Alineación medida respecto a bordes y curvas protegidas. La alineación con curvaturas principales queda para la entrega 5.
+- Alineación medida respecto a bordes y curvas protegidas; la entrega 5 añade alineación y confianza del campo de direcciones principales.
 - `.gitignore` revisado para dependencias, capturas, benchmarks e informes de navegador; modelos, configuraciones y recursos de ejecución siguen versionables.
 
 ## 1. Objetivo y decisiones de alcance

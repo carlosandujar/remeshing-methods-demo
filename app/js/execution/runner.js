@@ -1,6 +1,6 @@
 // Bundle a fixed list of trusted local ES modules into a classic Worker string.
 // No build step and no network capability are needed inside the sandbox.
-const modulePaths=['core/math','core/triangulate','io/obj','core/mesh','core/spatial','core/constraints','algorithms/isotropic'];
+const modulePaths=['core/math','core/linear','core/qef','core/triangulate','io/obj','core/mesh','core/spatial','core/constraints','core/direction-field','metrics/quality','algorithms/isotropic','algorithms/quad-dominant','algorithms/dual-contouring'];
 let bundlePromise;
 async function workerSource(){
   if(!bundlePromise)bundlePromise=(async()=>{
@@ -14,7 +14,7 @@ async function workerSource(){
       if(/\b(?:import|export)\s/.test(source.replace(/\/\/[^\n]*/g,'')))throw new Error(`Unsupported worker module syntax in ${path}.`);
       return `${JSON.stringify(path)}: (require) => {${source}\nreturn {${exports.join(',')}};}`;
     }));
-    return `"use strict";const modules={${modules.join(',\n')}};const cache={};function require(id){return cache[id]||(cache[id]=modules[id](require));}\nself.onmessage=({data})=>{try{const {runIsotropic}=require('algorithms/isotropic');runIsotropic(data,event=>self.postMessage(event));}catch(error){self.postMessage({type:'error',message:error.message});}};`;
+    return `"use strict";const modules={${modules.join(',\n')}};const cache={};function require(id){return cache[id]||(cache[id]=modules[id](require));}\nself.onmessage=({data})=>{try{const registry={isotropic:()=>require('algorithms/isotropic').runIsotropic,'quad-dominant':()=>require('algorithms/quad-dominant').runQuadDominant,'dual-contouring':()=>require('algorithms/dual-contouring').runDualContouring};const entry=registry[data.algorithm||'isotropic'];if(!entry)throw new Error('Unknown algorithm.');entry()(data,event=>self.postMessage(event));}catch(error){self.postMessage({type:'error',message:error.message});}};`;
   })().catch(error=>{bundlePromise=null;throw error;});
   return bundlePromise;
 }
