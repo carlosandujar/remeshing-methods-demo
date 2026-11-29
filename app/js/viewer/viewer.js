@@ -2,24 +2,25 @@ import * as THREE from 'three';
 import { OrbitControls } from '../../vendor/three/OrbitControls.js';
 import { Mesh } from '../core/mesh.js';
 import { triangulateMesh } from '../io/obj.js';
-export const mapColors={quality:['#cf624e','#e5bd69','#409f8a'],valence:['#91b8d3','#eff1e9','#d7785b'],length:['#91b8d3','#eff1e9','#d7785b'],area:['#91b8d3','#eff1e9','#d7785b'],distance:['#eff1e9','#e5bd69','#cf624e']};
-mapColors.alignment=['#409f8a','#e5bd69','#cf624e'];mapColors.confidence=['#a9b1b6','#9abdb1','#28785f'];
+// UPC blue and the lime, orange and fuchsia reference families (style guide, p. 4).
+export const mapColors={quality:['#cb007d','#f2ad2e','#7dcb00'],valence:['#007bc0','#f2f2f2','#cb7000'],length:['#007bc0','#f2f2f2','#cb7000'],area:['#007bc0','#f2f2f2','#cb7000'],distance:['#f2f2f2','#f2ad2e','#cb007d']};
+mapColors.alignment=['#7dcb00','#f2ad2e','#cb007d'];mapColors.confidence=['#b2b2b2','#99def6','#007bc0'];
 export function metricColor(value,range,mode) {
-  if(!Number.isFinite(value))return new THREE.Color('#b3b9b9');
+  if(!Number.isFinite(value))return new THREE.Color('#b2b2b2');
   const t=Math.max(0,Math.min(1,(value-range[0])/(range[1]-range[0]||1))),palette=mapColors[mode]||mapColors.quality;
   return new THREE.Color(palette[t<0.5?0:1]).lerp(new THREE.Color(palette[t<0.5?1:2]),t<0.5?t*2:(t-0.5)*2);
 }
 export class MeshViewer {
   constructor(container,onSelect,onCameraChange) {
     this.container=container;this.onSelect=onSelect;this.onCameraChange=onCameraChange;this.mode='solid';this.pickMode='face';this.selection=null;this.dirty=true;this.renderStats={frames:0,lastMs:0,totalMs:0};
-    this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#f4f6f5');
+    this.scene=new THREE.Scene();this.scene.background=new THREE.Color('#f2f2f2');
     this.camera=new THREE.PerspectiveCamera(38,1,0.005,1000);this.camera.up.set(0,0,1);
-    this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setClearColor('#f4f6f5');
+    this.renderer=new THREE.WebGLRenderer({antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.setClearColor('#f2f2f2');
     this.renderer.domElement.tabIndex=0;this.renderer.domElement.setAttribute('aria-label','Interactive mesh: drag to rotate, right-drag to pan, scroll to zoom. Click to select.');container.prepend(this.renderer.domElement);
     this.renderer.domElement.dataset.tooltip='Drag to rotate, right-drag to pan, and scroll to zoom. Click a face, edge or vertex to inspect it.';
     this.controls=new OrbitControls(this.camera,this.renderer.domElement);this.controls.enableDamping=false;this.controls.minDistance=0.02;this.controls.maxDistance=80;
     this.controls.addEventListener('change',()=>{this.dirty=true;if(!this.syncing)this.onCameraChange(this);});
-    this.scene.add(new THREE.HemisphereLight(0xffffff,0x6d7e79,2.3));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(2,-3,5);this.scene.add(light);
+    this.scene.add(new THREE.HemisphereLight(0xffffff,0x666666,2.3));const light=new THREE.DirectionalLight(0xffffff,2.2);light.position.set(2,-3,5);this.scene.add(light);
     this.group=new THREE.Group();this.diagnosticGroup=new THREE.Group();this.scene.add(this.group,this.diagnosticGroup);this.ray=new THREE.Raycaster();
     this.resizeObserver=new ResizeObserver(()=>this.resize());this.resizeObserver.observe(container);
     let down=null;this.renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});
@@ -41,26 +42,26 @@ export class MeshViewer {
     const lines=[],features=[];
     for(const e of this.mesh.edges.values()){const points=[...this.displayPoint(data.positions[e.a]),...this.displayPoint(data.positions[e.b])];lines.push(...points);if(this.mesh.constraints.has(e.key))features.push(...points);}
     const line=(array,color,opacity)=>new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(array,3)),new THREE.LineBasicMaterial({color,transparent:true,opacity}));
-    this.edges=line(lines,'#365c58',0.62);this.features=line(features,'#bc6a34',0.95);this.group.add(this.edges,this.features);
-    this.points=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(data.positions.filter(Boolean).flatMap(p=>this.displayPoint(p)),3)),new THREE.PointsMaterial({color:'#315c54',size:3.5,sizeAttenuation:false}));this.group.add(this.points);
+    this.edges=line(lines,'#333333',0.62);this.features=line(features,'#cb7000',0.95);this.group.add(this.edges,this.features);
+    this.points=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(data.positions.filter(Boolean).flatMap(p=>this.displayPoint(p)),3)),new THREE.PointsMaterial({color:'#333333',size:3.5,sizeAttenuation:false}));this.group.add(this.points);
     this.setDisplay(this.display||{edges:true,vertices:false,features:true});this.setColors();
   }
   displayPoint(p){return p.map((v,i)=>(v-this.referenceBounds.center[i])*this.referenceBounds.scale);}
   setDisplay(options){this.display=options;this.dirty=true;if(!this.edges)return;this.edges.visible=options.edges;this.points.visible=options.vertices;this.features.visible=options.features;}
   setColors(values=null,range=[0,1],mode='solid'){
     if(!this.surface)return;this.dirty=true;this.mode=mode;const colors=this.surface.geometry.attributes.color;
-    this.faceIds.forEach((fid,i)=>{const c=values?metricColor(values[fid],range,mode):new THREE.Color('#b8d8cc');for(let j=0;j<3;j++)colors.setXYZ(i*3+j,c.r,c.g,c.b);});colors.needsUpdate=true;
+    this.faceIds.forEach((fid,i)=>{const c=values?metricColor(values[fid],range,mode):new THREE.Color('#99def6');for(let j=0;j<3;j++)colors.setXYZ(i*3+j,c.r,c.g,c.b);});colors.needsUpdate=true;
   }
   setSelection(selection){
     this.selection=selection;this.dirty=true;
     if(this.selectionObject){this.selectionObject.geometry.dispose();this.selectionObject.material.dispose();this.group.remove(this.selectionObject);this.selectionObject=null;}
     if(!selection)return;
     const {type,id}=selection;let object;
-    if(type==='vertex')object=new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...this.displayPoint(this.data.positions[id]))]),new THREE.PointsMaterial({color:'#e77639',size:11,sizeAttenuation:false,depthTest:true,depthWrite:false,transparent:true}));
+    if(type==='vertex')object=new THREE.Points(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...this.displayPoint(this.data.positions[id]))]),new THREE.PointsMaterial({color:'#cb007d',size:11,sizeAttenuation:false,depthTest:true,depthWrite:false,transparent:true}));
     else {
       const ids=type==='face'?this.data.faces[id]:id.split(':').map(Number),points=[];
       for(let i=0;i<(type==='face'?ids.length:1);i++)for(const v of [ids[i],ids[(i+1)%ids.length]])points.push(new THREE.Vector3(...this.displayPoint(this.data.positions[v])));
-      object=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:'#dd742e',depthTest:false}));
+      object=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),new THREE.LineBasicMaterial({color:'#cb007d',depthTest:false}));
     }
     object.renderOrder=10;this.selectionObject=object;this.group.add(object);
   }
@@ -85,15 +86,15 @@ export class MeshViewer {
     if(this.depthSurface)this.depthSurface.visible=Boolean(data.referenceOnly);
     const lines=(coords,color,opacity=0.8)=>{if(!coords.length)return;const geometry=new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(coords.flatMap(p=>this.displayPoint(p)),3));const line=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:true,opacity}));this.diagnosticGroup.add(line);};
     const points=(coords,color,size=4)=>{if(!coords.length)return;const object=new THREE.Points(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(coords.flatMap(p=>this.displayPoint(p)),3)),new THREE.PointsMaterial({color,size,sizeAttenuation:false,depthTest:true,depthWrite:false,transparent:true}));object.renderOrder=5;this.diagnosticGroup.add(object);};
-    if(options.directions&&data.field){const strong=[],uncertain=[],stride=Math.max(1,Math.ceil(data.field.length/350));data.field.forEach((frame,id)=>{if(!frame||id%stride||!this.data.positions[id])return;const out=frame.confidence<0.15?uncertain:strong,p=this.data.positions[id];for(const axis of [frame.x,frame.y])out.push(p.map((v,i)=>v-axis[i]*scale),p.map((v,i)=>v+axis[i]*scale));});lines(strong,'#427da7');lines(uncertain,'#9ba2aa',0.65);}
-    if(options.candidates&&data.candidates){const coords=[];for(const key of data.candidates){const [a,b]=key.split(':').map(Number);if(this.data.positions[a]&&this.data.positions[b])coords.push(this.data.positions[a],this.data.positions[b]);}lines(coords,'#d77d64',0.85);}
+    if(options.directions&&data.field){const strong=[],uncertain=[],stride=Math.max(1,Math.ceil(data.field.length/350));data.field.forEach((frame,id)=>{if(!frame||id%stride||!this.data.positions[id])return;const out=frame.confidence<0.15?uncertain:strong,p=this.data.positions[id];for(const axis of [frame.x,frame.y])out.push(p.map((v,i)=>v-axis[i]*scale),p.map((v,i)=>v+axis[i]*scale));});lines(strong,'#007bc0');lines(uncertain,'#b2b2b2',0.65);}
+    if(options.candidates&&data.candidates){const coords=[];for(const key of data.candidates){const [a,b]=key.split(':').map(Number);if(this.data.positions[a]&&this.data.positions[b])coords.push(this.data.positions[a],this.data.positions[b]);}lines(coords,'#cb007d',0.85);}
     if(data.kind==='dual'&&data.grid){
       const grid=data.grid,{center,c,s}=grid.transform,toWorld=p=>[center[0]+c*p[0]-s*p[1],center[1]+s*p[0]+c*p[1],center[2]+p[2]],offsets=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
-      if(options.cells){const coords=[],stride=Math.max(1,Math.ceil(grid.cells.length/1200));grid.cells.forEach((cell,id)=>{if(id%stride)return;const corners=offsets.map(o=>toWorld(cell.min.map((v,i)=>v+o[i]*grid.step)));for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit))coords.push(corners[i],corners[i|bit]);});lines(coords,'#8b9eb5',0.26);}
-      if(options.signs){points(grid.signPoints.filter(p=>p.inside).map(p=>p.point),'#628ca7',3);points(grid.signPoints.filter(p=>!p.inside).map(p=>p.point),'#d39873',3);}
-      if(options.samples)points((data.samples||[]).filter((_,i)=>i%Math.max(1,Math.ceil(data.samples.length/2500))===0).map(s=>s.point),'#ca7744',4);
-      if(options.normals){const coords=[],stride=Math.max(1,Math.ceil((data.samples?.length||0)/1200));for(let i=0;i<(data.samples?.length||0);i+=stride){const sample=data.samples[i];coords.push(sample.point,sample.point.map((v,j)=>v+sample.normal[j]*scale));}lines(coords,'#bc7852');}
-      if(options.dualPoints)points((data.dualPoints||[]).filter((_,i)=>i%Math.max(1,Math.ceil(data.dualPoints.length/3500))===0),'#9364aa',5);
+      if(options.cells){const coords=[],stride=Math.max(1,Math.ceil(grid.cells.length/1200));grid.cells.forEach((cell,id)=>{if(id%stride)return;const corners=offsets.map(o=>toWorld(cell.min.map((v,i)=>v+o[i]*grid.step)));for(let i=0;i<8;i++)for(const bit of [1,2,4])if(!(i&bit))coords.push(corners[i],corners[i|bit]);});lines(coords,'#666666',0.26);}
+      if(options.signs){points(grid.signPoints.filter(p=>p.inside).map(p=>p.point),'#007bc0',3);points(grid.signPoints.filter(p=>!p.inside).map(p=>p.point),'#cb7000',3);}
+      if(options.samples)points((data.samples||[]).filter((_,i)=>i%Math.max(1,Math.ceil(data.samples.length/2500))===0).map(s=>s.point),'#e47d03',4);
+      if(options.normals){const coords=[],stride=Math.max(1,Math.ceil((data.samples?.length||0)/1200));for(let i=0;i<(data.samples?.length||0);i+=stride){const sample=data.samples[i];coords.push(sample.point,sample.point.map((v,j)=>v+sample.normal[j]*scale));}lines(coords,'#cb7000');}
+      if(options.dualPoints)points((data.dualPoints||[]).filter((_,i)=>i%Math.max(1,Math.ceil(data.dualPoints.length/3500))===0),'#cb007d',5);
     }
   }
   dispose(){this.clear();this.clearDiagnostics();this.controls.dispose();this.resizeObserver.disconnect();this.renderer.dispose();this.renderer.domElement.remove();}
